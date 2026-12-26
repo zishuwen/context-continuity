@@ -1,8 +1,6 @@
-# Context Continuity for Codex and Claude Code
+# Context Continuity for Codex
 
 A portable Codex Skill for keeping project conclusions traceable through context compaction and across sessions. The Skill uses ordinary project Markdown files as its durable record. If Context Mode is installed, its MCP tools can help retrieve earlier large tool output.
-
-This checkout also contains an isolated Claude Code plugin adapter. Claude Code can use the same local lifecycle Hook, and DeepSeek can be selected as Claude Code's compatible model backend. The Hook itself remains provider-neutral and does not make model or network requests.
 
 ## Package contents
 
@@ -12,14 +10,8 @@ This checkout also contains an isolated Claude Code plugin adapter. Claude Code 
 - `scripts/context-continuity.ps1` provides installation, optional project Hook registration, diagnostics, status, verified local backup, upgrade checks, and local project-summary indexing.
 - `templates/` contains blank project record templates and a manual cleanup checklist.
 - `tests/` contains temporary-database and Hook smoke checks.
-- `.claude-plugin/` and `hooks/hooks.json` provide the Claude Code plugin adapter.
-- `docs/claude-deepseek.md` documents isolated Claude Code and DeepSeek setup.
 
 The package is designed to contain reusable instructions, scripts, and empty templates. It should not contain personal configuration, Context Mode databases, session history, project logs, or credentials.
-
-## Claude Code and DeepSeek
-
-Run the adapter in one isolated Claude Code session with `claude --plugin-dir .`. Validate the plugin without starting a model request with `claude plugin validate .`, then run `node .\\tests\\claude-hook-smoke.mjs` for a local fixed-input Hook test. DeepSeek provider values belong in local settings or environment variables. Use `examples/claude-settings.deepseek.example.json` as a placeholder only and never commit credentials.
 
 ## Install on Windows
 
@@ -61,7 +53,7 @@ For a multi-step task, keep these concise files in the project when appropriate:
 
 The exact folder can follow the project's existing convention. Do not put full logs in the state files. Preserve paths to the logs and report what was verified.
 
-When the project Hook is installed and all three state files exist, `PreCompact` appends an event with the trigger, session, workspace, and pre-write hashes to `outputs/context_compaction_events.jsonl`. It also updates a managed metadata block in `task_state.md` and `evidence_index.md`. After `SessionStart(source=compact)`, the Hook adds instructions to reread the project records, reconcile resumed work, and update the Markdown before continuing. The Hook records compaction metadata. It cannot independently infer newly confirmed semantic conclusions, so the restored model must write those conclusions. When one of the three state files is missing, the Hook leaves the project unchanged.
+When the project Hook is installed, `SessionStart` and `PreCompact` create only missing state files under `outputs` from the packaged templates. Existing files are preserved. `PreCompact` then appends an event with the trigger, session, workspace, and pre-write hashes to `outputs/context_compaction_events.jsonl`. It also updates a managed metadata block in `task_state.md` and `evidence_index.md`. After `SessionStart(source=compact)`, the Hook adds instructions to reread the project records, reconcile resumed work, and update the Markdown before continuing. The Hook records compaction metadata. It cannot independently infer newly confirmed semantic conclusions, so the restored model must write those conclusions.
 
 Run the Hook smoke check with:
 
@@ -141,12 +133,3 @@ The portable package also provides these wrappers under `scripts/`.
 - `purge-review.ps1` checks state files and backup presence before a user runs `ctx_purge` through Context Mode.
 
 The package does not silently upgrade, purge, or replace active data.
-
-
-## Additional maintenance regression test
-
-Run the action-level restore and purge-review test with:
-
-```powershell
-pwsh -NoProfile -File .\context-continuity\tests\context-maintenance-actions-smoke.ps1
-```

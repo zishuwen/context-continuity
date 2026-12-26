@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
 const START = '<!-- context-continuity-hook:auto:start -->';
 const END = '<!-- context-continuity-hook:auto:end -->';
@@ -10,7 +11,25 @@ function sha256(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 }
 
-function locateProject(cwd) {
+const DEFAULT_TEMPLATES = {
+  'task_state.md': '# Current task state\n\nUpdated: YYYY-MM-DD HH:mm zzz\nTask:\n\n## Goal and scope\n-\n\n## Confirmed facts and current conclusion\n-\n\n## Rejected assumptions\n-\n\n## Completed and verified\n| Item | Evidence path | Status |\n|---|---|---|\n\n## Completed with partial verification\n| Item | Verified scope | Remaining coverage |\n|---|---|---|\n\n## Open work and blockers\n| Item | Reason | Next step |\n|---|---|---|\n\n## Next step\n1.\n',
+  'decision_log.md': '# Decision log\n\n## YYYY-MM-DD Decision title\n\n- Decision:\n- Evidence and rationale:\n- Impact:\n- Reopen when:\n',
+  'evidence_index.md': '# Evidence index\n\nKeep evidence locations and verification status here. Do not paste full logs.\n\n| Date | Evidence path | What it supports | Verification status |\n|---|---|---|---|\n',
+};
+
+function initializeProject(root) {
+  const outputs = path.join(root, 'outputs');
+  fs.mkdirSync(outputs, { recursive: true });
+  for (const name of STATE_NAMES) {
+    const target = path.join(outputs, name);
+    if (fs.existsSync(target)) continue;
+    const template = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'templates', name);
+    const content = fs.existsSync(template) ? fs.readFileSync(template, 'utf8') : DEFAULT_TEMPLATES[name];
+    fs.writeFileSync(target, content, { encoding: 'utf8', flag: 'wx' });
+  }
+}
+
+function locateProject(cwd, initialize = false) {
   if (!cwd || typeof cwd !== 'string') return null;
   let current = path.resolve(cwd);
   for (let depth = 0; depth < 16; depth += 1) {
@@ -19,9 +38,19 @@ function locateProject(cwd) {
     if (STATE_NAMES.every((name) => fs.existsSync(files[name]) && fs.statSync(files[name]).isFile())) {
       return { root: current, outputs, files };
     }
+    if (initialize && fs.existsSync(outputs) && fs.statSync(outputs).isDirectory()) {
+      initializeProject(current);
+      return { root: current, outputs, files };
+    }
     const parent = path.dirname(current);
     if (parent === current) break;
     current = parent;
+  }
+  if (initialize) {
+    const root = path.resolve(cwd);
+    initializeProject(root);
+    const outputs = path.join(root, 'outputs');
+    return { root, outputs, files: Object.fromEntries(STATE_NAMES.map((name) => [name, path.join(outputs, name)])) };
   }
   return null;
 }
@@ -242,18 +271,22 @@ async function main() {
   const phase = eventName === 'PreCompact' ? 'precompact' : eventName === 'SessionStart' && input.source === 'compact' ? 'resume' : null;
   if (!phase) {
     if (eventName === 'SessionStart') {
-      const project = locateProject(input.cwd);
+      const project = locateProject(input.cwd, false);
       if (project) { emit({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: contextForProject(project, 'startup') } }); return; }
       const summary = readMatchingProjectSummary(input.cwd);
       if (summary) {
         emit({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: contextForIndexedSummary(input.cwd, summary) } });
         return;
       }
+      const indexedSummary = summaryPathForWorkspace(input.cwd);
+      if (indexedSummary && fs.existsSync(indexedSummary)) { emit({ continue: true }); return; }
+      const initialized = locateProject(input.cwd, true);
+      if (initialized) { emit({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: contextForProject(initialized, 'startup') } }); return; }
     }
     emit({ continue: true });
     return;
   }
-  const project = locateProject(input.cwd);
+  const project = locateProject(input.cwd, true);
   if (!project) { emit({ continue: true }); return; }
 
   const eventsFile = path.join(project.outputs, 'context_compaction_events.jsonl');
