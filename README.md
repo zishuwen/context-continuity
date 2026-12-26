@@ -1,6 +1,8 @@
-# Context Continuity for Codex
+# Context Continuity for Codex and Claude Code
 
 A portable Codex Skill for keeping project conclusions traceable through context compaction and across sessions. The Skill uses ordinary project Markdown files as its durable record. If Context Mode is installed, its MCP tools can help retrieve earlier large tool output.
+
+This checkout also contains an isolated Claude Code plugin adapter. Claude Code can use the same local lifecycle Hook, and DeepSeek can be selected as Claude Code's compatible model backend. The Hook itself remains provider-neutral and does not make model or network requests.
 
 ## Package contents
 
@@ -10,8 +12,14 @@ A portable Codex Skill for keeping project conclusions traceable through context
 - `scripts/context-continuity.ps1` provides installation, optional project Hook registration, diagnostics, status, verified local backup, upgrade checks, and local project-summary indexing.
 - `templates/` contains blank project record templates and a manual cleanup checklist.
 - `tests/` contains temporary-database and Hook smoke checks.
+- `.claude-plugin/` and `hooks/hooks.json` provide the Claude Code plugin adapter.
+- `docs/claude-deepseek.md` documents isolated Claude Code and DeepSeek setup.
 
 The package is designed to contain reusable instructions, scripts, and empty templates. It should not contain personal configuration, Context Mode databases, session history, project logs, or credentials.
+
+## Claude Code and DeepSeek
+
+Run the adapter in one isolated Claude Code session with `claude --plugin-dir .`. Validate the plugin without starting a model request with `claude plugin validate .`, then run `node .\\tests\\claude-hook-smoke.mjs` for a local fixed-input Hook test. DeepSeek provider values belong in local settings or environment variables. Use `examples/claude-settings.deepseek.example.json` as a placeholder only and never commit credentials.
 
 ## Install on Windows
 
