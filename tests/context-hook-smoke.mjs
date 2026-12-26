@@ -50,9 +50,15 @@ const stateText = fs.readFileSync(path.join(outputs, 'task_state.md'), 'utf8');
 assert.equal((stateText.match(/context-continuity-hook:auto:start/g) ?? []).length, 1);
 
 const missing = fs.mkdtempSync(path.join(os.tmpdir(), 'context-continuity-hook-missing-'));
-const safe = run({ cwd: missing, hook_event_name: 'PreCompact', trigger: 'manual' });
-assert.equal(safe.continue, true);
-assert.equal(fs.existsSync(path.join(missing, 'outputs')), false);
+const initialized = run({ cwd: missing, hook_event_name: 'SessionStart', source: 'startup', session_id: 'missing-start' });
+assert.equal(initialized.hookSpecificOutput.hookEventName, 'SessionStart');
+for (const name of ['task_state.md', 'decision_log.md', 'evidence_index.md']) {
+  assert.equal(fs.existsSync(path.join(missing, 'outputs', name)), true);
+}
+const stateBefore = fs.readFileSync(path.join(missing, 'outputs', 'task_state.md'), 'utf8');
+const resumedMissing = run({ cwd: missing, hook_event_name: 'PreCompact', trigger: 'manual', session_id: 'missing-start' });
+assert.equal(resumedMissing.continue, true);
+assert.equal(fs.readFileSync(path.join(missing, 'outputs', 'task_state.md'), 'utf8').startsWith(stateBefore.trimEnd()), true);
 
 const indexHome = fs.mkdtempSync(path.join(os.tmpdir(), 'context-continuity-index-test-'));
 const indexedA = path.join(indexHome, 'projects', 'project-a');

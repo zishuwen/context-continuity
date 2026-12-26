@@ -53,7 +53,7 @@ For a multi-step task, keep these concise files in the project when appropriate:
 
 The exact folder can follow the project's existing convention. Do not put full logs in the state files. Preserve paths to the logs and report what was verified.
 
-When the project Hook is installed and all three state files exist, `PreCompact` appends an event with the trigger, session, workspace, and pre-write hashes to `outputs/context_compaction_events.jsonl`. It also updates a managed metadata block in `task_state.md` and `evidence_index.md`. After `SessionStart(source=compact)`, the Hook adds instructions to reread the project records, reconcile resumed work, and update the Markdown before continuing. The Hook records compaction metadata. It cannot independently infer newly confirmed semantic conclusions, so the restored model must write those conclusions. When one of the three state files is missing, the Hook leaves the project unchanged.
+When the project Hook is installed, `SessionStart` and `PreCompact` create only missing state files under `outputs` from the packaged templates. Existing files are preserved. `PreCompact` then appends an event with the trigger, session, workspace, and pre-write hashes to `outputs/context_compaction_events.jsonl`. It also updates a managed metadata block in `task_state.md` and `evidence_index.md`. After `SessionStart(source=compact)`, the Hook adds instructions to reread the project records, reconcile resumed work, and update the Markdown before continuing. The Hook records compaction metadata. It cannot independently infer newly confirmed semantic conclusions, so the restored model must write those conclusions.
 
 Run the Hook smoke check with:
 
