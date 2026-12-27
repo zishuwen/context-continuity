@@ -56,6 +56,14 @@ If context-mode tools are unavailable, continue from the local records and inspe
 
 If the current task conclusion is newer than the project records, update the records before doing more investigation. If the available context does not show what changed, state that limitation and retrieve the relevant evidence instead of repeating a conclusion from an older checkpoint.
 
+### Automatically protect agreed content in pending deliverables
+
+Apply this check without waiting for the user to say “verbatim,” “exactly,” or “check the original.” On every compaction recovery, inspect the latest request and recovered task context for a pending action to save, write, update, or implement a concrete plan, specification, decision, or other content the user has already settled. If the action depends on details established before compaction, treat those details as source-sensitive even when the user did not explicitly request exact wording.
+
+Before the source-dependent action, retrieve the most complete available source. Prefer the complete conversation or thread record when it is available. Also inspect relevant project files and use indexed-output search for missing evidence when available. A summary is a navigation aid, not proof that it contains every settled detail. Compare concrete items such as fields, values, order, conditions, exclusions, and save behavior with the source.
+
+If the complete source cannot be retrieved or the available sources conflict, pause only the write or implementation that depends on those details. Tell the user what source or details are missing. Do not silently reconstruct them from a summary or label a reconstruction as the agreed plan. Continue independent work that does not depend on the missing source. If the source is available, preserve the settled content and read back the resulting artifact to check it against that source before reporting completion.
+
 ## Finish and hand off
 
 Before presenting a final conclusion, compare each material claim with the evidence index and the latest task state. Clearly mark pending, partial, and unverified items. Update the task state and evidence index with the final outcome and the remaining follow-up, if any.

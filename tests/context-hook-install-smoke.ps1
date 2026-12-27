@@ -20,6 +20,9 @@ try {
     & $installer Install -Workspace $workspace -InstallProjectHook
     $installSucceeded = $?
     if (-not $installSucceeded) { throw 'Installer failed.' }
+    if (Test-Path -LiteralPath (Join-Path $codexHome 'skills\context-continuity\.git')) {
+        throw 'Repository metadata leaked into the installed skill.'
+    }
 
     $configPath = Join-Path $workspace '.codex\hooks.json'
     $config = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json -AsHashtable -Depth 100

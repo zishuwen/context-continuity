@@ -7,6 +7,10 @@ import { spawnSync } from 'node:child_process';
 
 const packageRoot = path.resolve(import.meta.dirname, '..');
 const hook = path.join(packageRoot, 'hooks', 'context-continuity-hook.mjs');
+const skillText = fs.readFileSync(path.join(packageRoot, 'skills', 'context-continuity', 'SKILL.md'), 'utf8');
+assert.equal(skillText, fs.readFileSync(path.join(packageRoot, 'SKILL.md'), 'utf8'));
+assert.match(skillText, /Automatically protect agreed content in pending deliverables/);
+assert.match(skillText, /Do not silently reconstruct them from a summary/);
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'context-continuity-hook-test-'));
 const outputs = path.join(root, 'outputs');
 fs.mkdirSync(outputs, { recursive: true });
@@ -40,6 +44,11 @@ const resume = run({ ...common, hook_event_name: 'SessionStart', source: 'compac
 assert.equal(resume.hookSpecificOutput.hookEventName, 'SessionStart');
 assert.match(resume.hookSpecificOutput.additionalContext, /task_state\.md/);
 assert.match(resume.hookSpecificOutput.additionalContext, /ctx_resume/);
+assert.match(resume.hookSpecificOutput.additionalContext, /Automatically protect agreed content in pending deliverables/);
+assert.match(resume.hookSpecificOutput.additionalContext, /complete conversation or thread source/);
+assert.match(resume.hookSpecificOutput.additionalContext, /Treat summaries as navigation aids, not complete source/);
+assert.match(resume.hookSpecificOutput.additionalContext, /pause only the dependent write or implementation/);
+assert.match(resume.hookSpecificOutput.additionalContext, /read back the artifact to compare/);
 rows = fs.readFileSync(events, 'utf8').trim().split(/\r?\n/).map(JSON.parse);
 assert.equal(rows.length, 2);
 assert.equal(rows[1].phase, 'resume');
@@ -56,7 +65,19 @@ for (const name of ['task_state.md', 'decision_log.md', 'evidence_index.md']) {
   assert.equal(fs.existsSync(path.join(missing, 'outputs', name)), true);
 }
 const stateBefore = fs.readFileSync(path.join(missing, 'outputs', 'task_state.md'), 'utf8');
+assert.doesNotMatch(initialized.hookSpecificOutput.additionalContext, /Automatically protect agreed content/);
+const pending = '已定案。用户要求保存计划。尚未写入，仅有摘要，缺少字段顺序和 LRU 规则。';
+fs.appendFileSync(path.join(missing, 'outputs', 'task_state.md'), '\n' + pending + '\n');
+const target = path.join(missing, 'plan.md');
+fs.writeFileSync(target, 'existing draft');
 const resumedMissing = run({ cwd: missing, hook_event_name: 'PreCompact', trigger: 'manual', session_id: 'missing-start' });
+const recovered = run({ cwd: missing, hook_event_name: 'SessionStart', source: 'compact', session_id: 'missing-start' });
+const instructions = recovered.hookSpecificOutput.additionalContext;
+assert.ok(instructions.includes(pending));
+assert.match(instructions, /without an explicit request/);
+assert.match(instructions, /sources conflict, pause only the dependent write/);
+assert.ok(instructions.indexOf('Automatically protect') < instructions.indexOf(pending));
+assert.equal(fs.readFileSync(target, 'utf8'), 'existing draft');
 assert.equal(resumedMissing.continue, true);
 assert.equal(fs.readFileSync(path.join(missing, 'outputs', 'task_state.md'), 'utf8').startsWith(stateBefore.trimEnd()), true);
 

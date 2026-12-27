@@ -361,15 +361,15 @@ function Install-PortableSkill {
     try {
         New-Item -ItemType Directory -Path $target -Force | Out-Null
         $targetCreatedByThisRun = $true
-        Get-ChildItem -LiteralPath $script:PackageRoot -Force | ForEach-Object {
+        Get-ChildItem -LiteralPath $script:PackageRoot -Force | Where-Object { $_.Name -ne '.git' } | ForEach-Object {
             Copy-Item -LiteralPath $_.FullName -Destination $target -Recurse -Force
         }
         $sourceFiles = @(Get-ChildItem -LiteralPath $script:PackageRoot -Recurse -File | ForEach-Object {
             $_.FullName.Substring($script:PackageRoot.Length).TrimStart('\')
-        } | Sort-Object)
+        } | Where-Object { $_ -notmatch '^\.git[\\/]' } | Sort-Object)
         $targetFiles = @(Get-ChildItem -LiteralPath $target -Recurse -File | ForEach-Object {
             $_.FullName.Substring($target.Length).TrimStart('\')
-        } | Sort-Object)
+        } | Where-Object { $_ -notmatch '^\.git[\\/]' } | Sort-Object)
         if ((Compare-Object -ReferenceObject $sourceFiles -DifferenceObject $targetFiles)) { throw '安装后的 Skill 文件清单与包内不一致。' }
         foreach ($relative in $sourceFiles) {
             $sourceFile = Join-Path $script:PackageRoot $relative
