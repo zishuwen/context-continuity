@@ -9,16 +9,16 @@ A portable Codex Skill for keeping project conclusions traceable through context
 - `hooks/context-continuity-hook.mjs` records Codex compaction events and injects recovery instructions after compaction.
 - `scripts/context-continuity.ps1` provides installation, optional project Hook registration, diagnostics, status, verified local backup, upgrade checks, and local project-summary indexing.
 - `templates/` contains blank project record templates and a manual cleanup checklist.
-- `tests/` contains temporary-database and Hook smoke checks.
+- `tests/` contains temporary-database, user-level Hook, project-level Hook, and cross-project smoke checks.
 
 The package is designed to contain reusable instructions, scripts, and empty templates. It should not contain personal configuration, Context Mode databases, session history, project logs, or credentials.
 
 ## Install on Windows
 
-Run the package installer to copy the complete Skill folder, including its scripts and documentation. The installer backs up an existing Skill folder and checks the installed file list and SHA-256 hashes:
+Run the package installer to copy the complete Skill folder, including its scripts and documentation. The installer backs up an existing Skill folder and checks the installed file list and SHA-256 hashes. The recommended complete installation also registers the Hook at user scope so it applies to every workspace:
 
 ```powershell
-pwsh -NoProfile -File .\context-continuity\scripts\context-continuity.ps1 Install -Workspace . -InstallProjectHook
+pwsh -NoProfile -File .\context-continuity\scripts\context-continuity.ps1 Install -InstallUserHook
 ```
 
 The default destination is:
@@ -29,7 +29,11 @@ The default destination is:
 
 If `CODEX_HOME` is set and Codex uses it as its home directory, install under `%CODEX_HOME%\skills\context-continuity` instead. If a directory already exists at the destination, back it up before replacing files. Restart or reload Codex if the Skill does not appear.
 
-`-InstallProjectHook` also merges `PreCompact` and `SessionStart` into the selected project's `.codex/hooks.json`. It backs up an existing Hook file before writing. Codex loads project hooks only from trusted project layers. It also requires a separate review and trust decision for each exact non-managed hook definition. After installation, use `/hooks` in the CLI or Review hooks in the desktop composer or Settings > Hooks. A trusted project alone does not trust a newly added hook. Changed hook definitions need review again. The package does not edit user-level `config.toml` or register a global Hook.
+`-InstallUserHook` merges `PreCompact` and `SessionStart` into `%USERPROFILE%\.codex\hooks.json` (or `%CODEX_HOME%\hooks.json`) and applies to all workspaces. It backs up an existing user Hook file before writing. This does not edit `config.toml`.
+
+`-InstallProjectHook -Workspace <project-root>` is optional. It merges the same events into that project's `.codex/hooks.json` and is only needed when the Hook should be limited to one project. Do not add the project option when a user-level installation is intended. User-level and project-level registrations can both be active and may cause duplicate Hook execution.
+
+Codex requires a separate review and trust decision for each exact non-managed Hook definition. After installation, use `/hooks` in the CLI or Review hooks in the desktop composer or Settings > Hooks. A trusted project alone does not trust a newly added Hook. Changed Hook definitions need review again.
 
 To preview the destination without copying files:
 
@@ -115,7 +119,7 @@ pwsh -NoProfile -File .\context-continuity\tests\cross-project-index-smoke.ps1
 
 ## Moving to another computer
 
-1. Copy this package and install the Skill with `Install -Workspace <project-root> -InstallProjectHook` on the destination computer. The installer generates the Hook command using that computer's installed Skill path.
+1. Copy this package and run `Install -InstallUserHook` on the destination computer. The installer generates the Hook command using that computer's installed Skill path. Use `-InstallProjectHook -Workspace <project-root>` only when project-only scope is intended.
 2. Install and configure Context Mode separately if its retrieval tools are wanted. Verify its connection on that computer.
 3. Copy only the project's state, decision, evidence-index, and selected report files needed for the task.
 4. Keep account credentials, model settings, local session databases, and unrelated raw logs out of the portable package.
