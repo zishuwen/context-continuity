@@ -19,7 +19,7 @@ try {
     $env:CODEX_HOME = $codexHome
 
     & $installer Install -InstallUserHook
-    if ($LASTEXITCODE -ne 0) { throw 'User Hook installation failed.' }
+    if (-not $?) { throw 'User Hook installation failed.' }
 
     $configPath = Join-Path $codexHome 'hooks.json'
     $config = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json -AsHashtable -Depth 100
