@@ -51,6 +51,7 @@ fs.writeFileSync(path.join(staged, '.context-continuity-host.json'), JSON.string
 }, null, 2) + '\n', { mode: 0o600 });
 fs.copyFileSync(path.join(source, 'skills', 'context-continuity', 'SKILL.md'), path.join(staged, 'SKILL.md'));
 fs.copyFileSync(path.join(source, 'hooks', path.basename(script)), path.join(staged, 'hooks', path.basename(script)));
+fs.cpSync(path.join(source, 'core'), path.join(staged, 'core'), { recursive: true });
 fs.copyFileSync(path.join(source, 'LICENSE'), path.join(staged, 'LICENSE'));
 fs.cpSync(path.join(source, 'templates'), path.join(staged, 'templates'), { recursive: true });
 fs.mkdirSync(path.dirname(target), { recursive: true });

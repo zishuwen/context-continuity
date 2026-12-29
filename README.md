@@ -1,25 +1,39 @@
 # Context Continuity
 
-A portable continuity Skill for Codex and Claude Code. It keeps project conclusions traceable through context compaction and across sessions using ordinary Markdown files. If Context Mode is installed, its MCP tools can help retrieve earlier large tool output.
+A portable continuity Skill for Codex, Claude Code and DeepSeek Harness (DSH). It keeps project conclusions traceable through context compaction and across sessions using ordinary Markdown files. If Context Mode is installed, its MCP tools can help retrieve earlier large tool output.
 
 ## Host selection
 
-Choose the installer for the application that runs your session. Changing the model or provider within that application requires no additional installation. Both applications share the project's Markdown files. Each uses its own settings, summary index and event pairing. Codex remains the default for existing commands. Claude installations carry a local marker and plugin commands pass `--host=claude`.
+Choose the installer for the application that runs your session. Changing the model or provider within that application requires no additional installation. All three applications can use the same project Markdown files. Each pairs compaction events by host and session. Codex and Claude Code have separate settings and summary indexes. DSH works directly in the current local workspace. Codex remains the default for existing commands. Claude installations carry a local marker and plugin commands pass `--host=claude`.
 
-To support another application with the same event protocol, add a host entry in the shared hook, register a command with its explicit host ID and test installation, path isolation and compaction pairing. Keep provider credentials outside this package.
+Use the shared core for new hosts. Applications with a different event protocol need an adapter that confirms successful compaction before proposing recovery. Keep provider credentials outside this package.
 
 ## Package contents
 
 - `SKILL.md` contains the workflow instructions.
 - `README.md` explains installation and migration.
+- `core/continuity.mjs` manages the Markdown records, event journal, hashes and recovery text. Keep this directory with the adapters when upgrading.
+- `dsh/` contains the native Cordis adapter and runtime Skill for DSH Desktop and local Web.
 - `hooks/context-continuity-hook.mjs` records Codex and Claude Code compaction events and injects recovery instructions.
 - `scripts/context-continuity.ps1` provides Codex installation, optional project Hook registration, diagnostics, status, verified local backup, upgrade checks, and project-summary indexing.
 - `scripts/install-claude.mjs` installs the shared Skill and Hook for Claude Code.
 - `.codex-plugin/` and `.claude-plugin/` contain host-specific plugin metadata for one shared package.
 - `templates/` contains blank project record templates and a manual cleanup checklist.
-- `tests/` covers both installers, shared workspaces, SQLite backups and summary indexes.
+- `tests/` covers host installation, DSH transactions, shared workspaces, SQLite backups and summary indexes.
 
 The package is designed to contain reusable instructions, scripts, and empty templates. It should not contain personal configuration, Context Mode databases, session history, project logs, or credentials.
+
+## Install for DeepSeek Harness Desktop or local Web
+
+The native plugin targets **DSH 0.4.0-rc.1**. Build it offline from the source root.
+
+```sh
+node scripts/build-dsh.mjs
+```
+
+Follow the [DSH installation and verification guide](docs/dsh.md) to install `dist/dsh-context-continuity` separately for each profile. Use the matching Desktop launcher for Desktop. When using DeepSeek as a model inside Claude Code, follow the Claude Code steps below.
+
+DSH registers the Skill and creates missing project records in the active local workspace. The adapter listens for a matching start, summary and successful end. It offers recovery text through dynamic runtime context and stops offering it once DSH commits that snapshot. Presets without compaction can still use the Markdown workflow.
 
 ## Install for Claude Code on Windows or WSL
 
@@ -77,7 +91,7 @@ For a multi-step task, keep these concise files in the project when appropriate:
 
 The exact folder can follow the project's existing convention. Do not put full logs in the state files. Preserve paths to the logs and report what was verified.
 
-When the project Hook is installed, `SessionStart` and `PreCompact` create only missing state files under `outputs` from the packaged templates. Existing files are preserved. `PreCompact` then appends an event with the trigger, session, workspace, and pre-write hashes to `outputs/context_compaction_events.jsonl`. It also updates a managed metadata block in `task_state.md` and `evidence_index.md`. After `SessionStart(source=compact)`, the Hook adds instructions to reread the project records, reconcile resumed work, and update the Markdown before continuing. The Hook records compaction metadata. It cannot independently infer newly confirmed semantic conclusions, so the restored model must write those conclusions.
+For Codex and Claude Code, when the Hook is installed, `SessionStart` and `PreCompact` create only missing state files under `outputs` from the packaged templates. Existing files are preserved. `PreCompact` then appends an event with the trigger, session, workspace, and pre-write hashes to `outputs/context_compaction_events.jsonl`. It also updates a managed metadata block in `task_state.md` and `evidence_index.md`. After `SessionStart(source=compact)`, the Hook adds instructions to reread the project records, reconcile resumed work, and update the Markdown before continuing. The Hook records compaction metadata. It cannot independently infer newly confirmed semantic conclusions, so the restored model must write those conclusions.
 
 Run the Hook smoke check with:
 
@@ -139,7 +153,7 @@ pwsh -NoProfile -File .\tests\cross-project-index-smoke.ps1
 
 ## Moving to another computer
 
-1. Copy this package and run `Install -InstallUserHook` on the destination computer. The installer generates the Hook command using that computer's installed Skill path. Use `-InstallProjectHook -Workspace <project-root>` only when project-only scope is intended.
+1. Follow the installation section for the destination host. For Codex on Windows, copy this package and run `Install -InstallUserHook` on the destination computer. The installer generates the Hook command using that computer's installed Skill path. Use `-InstallProjectHook -Workspace <project-root>` only when project-only scope is intended.
 2. Install and configure Context Mode separately if its retrieval tools are wanted. Verify its connection on that computer.
 3. Copy only the project's state, decision, evidence-index, and selected report files needed for the task.
 4. Keep account credentials, model settings, local session databases, and unrelated raw logs out of the portable package.

@@ -39,6 +39,14 @@ try {
         throw 'Original user Hook config backup was not created.'
     }
 
+    # Exercise the installed files. Verifying registration alone misses missing
+    # imports when the Hook and the shared core are copied separately.
+    $installedHook = Join-Path $codexHome 'skills/context-continuity/hooks/context-continuity-hook.mjs'
+    $inputEvent = @{ hook_event_name = 'SessionStart'; source = 'startup'; cwd = $workspace } | ConvertTo-Json -Compress
+    $startup = $inputEvent | & node $installedHook | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0 -or $startup.hookSpecificOutput.additionalContext -notmatch 'Codex session') {
+        throw 'Installed user Hook did not return the Codex startup context.'
+    }
     Write-Output 'User Hook install smoke passed.'
 } finally {
     if ($null -eq $originalCodexHome) { Remove-Item Env:\CODEX_HOME -ErrorAction SilentlyContinue }

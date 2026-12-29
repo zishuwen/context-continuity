@@ -1,0 +1,29 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = path.resolve(import.meta.dirname, '..');
+if (process.argv.length > 3) throw Error('Usage: node scripts/build-dsh.mjs [output-parent]');
+const out = path.resolve(process.argv[2] || path.join(root, 'dist'), 'dsh-context-continuity');
+
+// Preserve the relative imports in the host entry and the core's template paths.
+// Only ship runtime files. Never copy a project tree or its outputs directory.
+const sources = {
+  'package.json': 'dsh/package.json',
+  'cordis.patch.yml': 'dsh/cordis.patch.yml',
+  'README.md': 'docs/dsh.md',
+  'LICENSE': 'LICENSE',
+  'dsh/index.mjs': 'dsh/index.mjs',
+  'dsh/SKILL.md': 'dsh/SKILL.md',
+  'core/continuity.mjs': 'core/continuity.mjs',
+  'templates/task_state.md': 'templates/task_state.md',
+  'templates/decision_log.md': 'templates/decision_log.md',
+  'templates/evidence_index.md': 'templates/evidence_index.md',
+};
+
+const entries = Object.entries(sources).map(([destination, source]) =>
+  [path.join(out, destination), fs.readFileSync(path.join(root, source))]);
+for (const [file, content] of entries) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+}
+console.log(out);
