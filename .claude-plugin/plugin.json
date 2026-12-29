@@ -1,5 +1,6 @@
 {
   "name": "context-continuity",
+  "license": "MIT",
   "version": "0.1.1",
   "description": "Local project-state continuity across Claude Code compaction and sessions",
   "author": {
