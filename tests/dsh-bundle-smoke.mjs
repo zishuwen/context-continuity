@@ -16,7 +16,7 @@ try {
   const bundle = path.join(temp, pkg);
   const manifest = readJson(path.join(bundle, 'package.json'));
   assert.equal(manifest.name, pkg);
-  assert.equal(manifest.engines.dsh, '0.4.0-rc.1');
+  assert.equal(manifest.engines.dsh, '0.3.0-rc.5 || 0.4.0-rc.1');
   assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml');
   const files = fs.readdirSync(bundle, { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile())
@@ -28,13 +28,13 @@ try {
   ].sort());
 
   // Optional: resolve the actual bundle patch using the target DSH runtime.
-  let boot, anchor;
+  let boot, anchor, version;
   if (process.argv[2]) {
-    const fromLab = createRequire(path.resolve(process.argv[2], 'package.json'));
-    anchor = fromLab.resolve('@deepseek-ai/dsh/package.json');
+    anchor = fs.realpathSync(path.resolve(process.argv[2], 'node_modules/@deepseek-ai/dsh/package.json'));
     const runtime = readJson(anchor);
     assert.equal(runtime.name, '@deepseek-ai/dsh');
-    assert.equal(runtime.version, manifest.engines.dsh);
+    version = runtime.version;
+    assert.ok(manifest.engines.dsh.split(' || ').includes(version), 'Unsupported DSH ' + version);
     boot = await import(pathToFileURL(createRequire(anchor).resolve('@deepseek-ai/dsh-app-boot')));
   }
 
@@ -58,7 +58,7 @@ try {
     assert.equal(typeof plugin.apply, 'function');
     assert.ok(plugin.inject);
   }
-  console.log('DSH bundle PASS', boot ? '(DSH profile loader + package imports)' : '(package imports only)');
+  console.log('DSH bundle PASS', boot ? '(DSH ' + version + ' profile loader + package imports)' : '(package imports only)');
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
 }

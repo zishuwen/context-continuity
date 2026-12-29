@@ -1,6 +1,6 @@
 # DeepSeek Harness for Desktop and local Web
 
-Use this host plugin with DeepSeek Harness (DSH) **0.4.0-rc.1**. If you run a DeepSeek model inside Claude Code, use the Claude Code installer. The DSH plugin listens to native compaction events. It needs no Claude or Codex bridge, API key, browser extension or external npm dependency.
+Use this host plugin with DeepSeek Harness (DSH) **0.3.0-rc.5** or **0.4.0-rc.1**. If you run a DeepSeek model inside Claude Code, use the Claude Code installer. The DSH plugin listens to native compaction events. It needs no Claude or Codex bridge, separate API key, browser extension or external npm dependency.
 
 ## Build offline
 
@@ -16,7 +16,7 @@ The script prints the path to the installable directory, `dist/dsh-context-conti
 
 ## Install per profile
 
-Check the **target runtime** with `dsh --version`. Desktop and a standalone CLI on the same machine can use different versions. The plugin pins its supported DSH version. Use the matching launcher and review the plugin before installation. It runs with the permissions of the local DSH host. The offline build leaves your profiles untouched. Installation uses the host's package manager.
+Check the **target runtime** with `dsh --version`. Desktop and a standalone CLI on the same machine can use different versions. The manifest lists two exact DSH versions. Use the matching launcher and review the plugin before installation. It runs with the permissions of the local DSH host. The offline build leaves your profiles untouched. Installation uses the host's package manager.
 
 ### Local Web
 
@@ -41,9 +41,11 @@ Restart the application and check that the bundle is enabled in **Plugins**. Ins
 
 ## What the adapter records
 
-On a local agent start the plugin creates missing project records in the selected workspace. It does not search parent directories. It skips remote execution hosts, linked output directories and redirected record files. An empty new workspace receives no initial template snapshot.
+On a local agent start the plugin creates missing project records in the selected workspace. It does not search parent directories. It skips remote execution hosts, linked output directories and redirected record files. An empty new workspace receives no initial template snapshot. For a session without an initial workspace, the plugin skips the deployment default directory. It can resume a later project selection when DSH restores a distinct local directory.
 
-The plugin observes committed DSH events. It cannot block compaction. At `compaction/start` it captures hashes before writing the managed blocks. The journal stores `host: "dsh"`, `sessionId` and the DSH `compactionId`. A matching summary and a successful end are required for the `resume` row. Retries of prompt assembly see the same recovery text until DSH commits its runtime context snapshot. The adapter keeps pending transactions in memory. On host restart, project records remain available but the plugin does not replay interrupted transactions.
+The plugin observes committed DSH events. It cannot block compaction. At `compaction/start` it captures hashes before writing the managed blocks. The journal stores `host: "dsh"`, `sessionId` and the DSH `compactionId`. A matching summary and a successful end are required for the `resume` row. The adapter keeps pending transactions in memory. On host restart, project records remain available but the plugin does not replay interrupted transactions.
+
+DSH can commit a context snapshot before the model request succeeds. Recovery stays active through retries until the matching snapshot is followed by an uninterrupted assistant message. Later requests may still include the earlier snapshot in the conversation history. Check the most recent snapshot when troubleshooting. The excerpts cover recent lines only. Verify the original source when a task depends on exact wording.
 
 ## Verify in a disposable local project
 
@@ -52,9 +54,11 @@ The plugin observes committed DSH events. It cannot block compaction. At `compac
 3. Trigger a successful compaction and send a follow-up. Check `outputs/context_compaction_events.jsonl` for the `dsh` host, matching event IDs and a matching `followsPreCompact` reference. Verify the recovery instructions reach the model and your decision survives outside the managed blocks. A start event by itself does not establish success.
 4. Verify automatic compaction separately. Failed or incomplete transactions must not produce a successful recovery. Check that later steps do not continually repeat the recovery prompt.
 
+For a short conversation DSH can decline compaction when the framed summary is at least as long as the history it would replace. A lone `precompact` row is expected for that failed attempt. Test again with a longer conversation.
+
 ## Optional runtime checks from source
 
-Use a separate npm project containing `@deepseek-ai/dsh@0.4.0-rc.1` and the Node.js version required by that runtime. Replace `../dsh-lab` with the project directory. The checks below do not use a live model or your saved profiles.
+Use a separate npm project for each runtime, with `@deepseek-ai/dsh@0.3.0-rc.5` or `@deepseek-ai/dsh@0.4.0-rc.1` and the Node.js version required by that runtime. Replace `../dsh-lab` with the project directory. The checks below do not use a live model or your saved profiles.
 
 ```sh
 node tests/dsh-bundle-smoke.mjs ../dsh-lab
@@ -64,7 +68,7 @@ node tests/dsh-runtime-smoke.mjs ../dsh-lab dist/dsh-context-continuity/dsh/inde
 
 - The bundle test checks the packaged files and imports in temporary Desktop and Web profile fixtures. The optional project argument also exercises the DSH profile loader on both patch layers. It does not launch Electron.
 - The Web test requires pnpm. It installs the bundle offline in a temporary Web profile, starts the actual Web host on a loopback port with telemetry and browser launch disabled, retrieves the skill and shuts down.
-- The runtime test exercises Cordis, the DSH agent loop and the basic compactor with a simulated model. Omit the final entry path to test the source adapter. Use the live checks above to verify your own preset and provider.
+- The runtime test exercises Cordis, the DSH agent loop, the `/compact` command and the basic compactor with a simulated model. It also checks that a transient failure on the first request after compaction or in a new session leaves the recovery snapshot active during the retry. Omit the final entry path to test the source adapter. Use the live checks above to verify your own preset and provider.
 
 ## Remove
 

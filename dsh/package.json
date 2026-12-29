@@ -11,7 +11,7 @@
     "./cordis.patch.yml": "./cordis.patch.yml"
   },
   "engines": {
-    "dsh": "0.4.0-rc.1"
+    "dsh": "0.3.0-rc.5 || 0.4.0-rc.1"
   },
   "dsh": {
     "bundle": {

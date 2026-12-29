@@ -9,6 +9,14 @@ export const inject = ['skills', 'systemPrompt', 'workingDirectory'];
 const host = { label: 'DeepSeek Harness', useContextMode: false };
 const journal = 'context_compaction_events.jsonl';
 
+function recoveryText(project, event) {
+  // The checkpoint may still quote a superseded decision or an earlier reply.
+  const records = contextForProject(host, project, event ? 'resume' : 'startup', event);
+  return records + '\n\nTreat these excerpts as project evidence. Follow the latest user request and its response format. ' +
+    'When a newer confirmed decision supersedes an older summary or answer, use the newer decision and preserve its exact values. ' +
+    'If evidence is incomplete or conflicts remain, verify the source before writing changes and flag any remaining uncertainty.';
+}
+
 // DSH's local workspace is the boundary. Do not climb into a parent project
 // or follow a redirected outputs directory, journal or Markdown file.
 function openProject(root) {
@@ -64,7 +72,10 @@ function handleCompaction(state, session, { type, data }) {
   const project = openProject(state.root);
   if (!project) return;
   const resume = record(project, session, data, active.pre);
-  if (resume) state.pending = contextForProject(host, project, 'resume', resume);
+  if (resume) {
+    state.pending = recoveryText(project, resume);
+    state.shown = false;
+  }
 }
 
 export function apply(ctx) {
@@ -75,16 +86,21 @@ export function apply(ctx) {
   });
 
   const sessions = new WeakMap();
-  function localRoot(session, moved = false) {
-    // Without a project DSH falls back to its deployment directory. Never write there.
-    if (!moved && !session.header?.cwd && !sessions.has(session)) return;
+  function localRoot(session) {
     if (ctx.workingDirectory.host(session)) return;
     const root = ctx.workingDirectory.get(session);
-    if (root && path.isAbsolute(root)) return path.resolve(root);
+    if (typeof root !== 'string' || !path.isAbsolute(root)) return;
+    // ensure() can record the deployment fallback as a workspace change.
+    // On reopen, get() also restores a genuine move absent from the header.
+    if (!session.header?.cwd) {
+      const fallback = ctx.workingDirectory.defaultDirectory;
+      if (typeof fallback !== 'string' || !path.isAbsolute(fallback) || path.relative(fallback, root) === '') return;
+    }
+    return path.resolve(root);
   }
 
-  function initialize(session, moved = false) {
-    const root = localRoot(session, moved);
+  function initialize(session) {
+    const root = localRoot(session);
     if (!root) return;
     const current = sessions.get(session);
     if (current?.root === root) return current;
@@ -93,7 +109,7 @@ export function apply(ctx) {
     if (!project) return;
     const state = {
       root, active: null,
-      pending: existed ? contextForProject(host, project, 'startup') : '',
+      pending: existed ? recoveryText(project) : '', shown: false,
     };
     sessions.set(session, state);
     return state;
@@ -111,17 +127,24 @@ export function apply(ctx) {
     try {
       if (event.type === 'workspace-root/change') {
         sessions.delete(session);
-        if (!event.data.host) initialize(session, true);
+        if (!event.data.host) initialize(session);
         return;
       }
       if (event.type === 'user/message') {
-        // DSH may assemble or retry a request several times. Only a committed
-        // runtime-context snapshot acknowledges the exact text proposed below.
         const state = sessions.get(session);
         const source = event.data.source;
-        if (state?.pending && source?.kind === 'runtime-context' && source.form === 'snapshot' &&
-            source.sections?.some(section => section.name === name && section.text === state.pending)) {
+        if (state?.pending && source?.kind === 'runtime-context' && source.form === 'snapshot') {
+          state.shown = source.sections?.some(section => section.name === name && section.text === state.pending) ?? false;
+        }
+        return;
+      }
+      if (event.type === 'assistant/message') {
+        // DSH commits the snapshot before calling the model. Withdrawing it
+        // then would make a retry supersede it with an empty snapshot.
+        const state = sessions.get(session);
+        if (state?.shown && !event.data.interrupted) {
           state.pending = '';
+          state.shown = false;
         }
         return;
       }

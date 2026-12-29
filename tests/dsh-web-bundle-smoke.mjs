@@ -7,15 +7,15 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import manifest from '../dsh/package.json' with { type: 'json' };
 
 if (!process.argv[2]) {
   console.log('SKIP DSH Web boot (pass the directory containing the test runtime)');
   process.exit(0);
 }
-const fromLab = createRequire(path.resolve(process.argv[2], 'package.json'));
-const anchor = fromLab.resolve('@deepseek-ai/dsh/package.json');
-const runtime = fromLab(anchor);
-assert.equal(runtime.version, '0.4.0-rc.1');
+const anchor = fs.realpathSync(path.resolve(process.argv[2], 'node_modules/@deepseek-ai/dsh/package.json'));
+const runtime = createRequire(anchor)(anchor);
+assert.ok(manifest.engines.dsh.split(' || ').includes(runtime.version), 'Unsupported DSH ' + runtime.version);
 const repo = path.resolve(import.meta.dirname, '..');
 if (!process.send) {
   // The child owns all runtime file handles. Wait for it to exit before
@@ -42,7 +42,7 @@ if (!process.send) {
   } finally {
     fs.rmSync(temp, { recursive: true, force: true, maxRetries: 3 });
   }
-  console.log('DSH Web install, boot and skill lookup PASS');
+  console.log('DSH', runtime.version, 'Web install, boot and skill lookup PASS');
 } else {
   assert.equal(process.env.DSH_HOME, path.join(process.cwd(), 'dsh'));
   assert.equal(process.env.HOME, process.cwd());

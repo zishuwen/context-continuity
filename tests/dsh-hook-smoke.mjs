@@ -17,18 +17,20 @@ const rows = () => read(events).trim().split(/\r?\n/).map(JSON.parse);
 const hashes = () => Object.fromEntries(files.map(file => [file,
   createHash('sha256').update(fs.readFileSync(path.join(outputs, file))).digest('hex')]));
 const listeners = new Map();
+const workingDirectory = {
+  defaultDirectory: temp,
+  get: session => session.cwd ?? temp,
+  host: session => session.remote,
+};
 let skill, prompt;
 apply({
   skills: { register(entry) { skill = entry; } },
   systemPrompt: { context(entry) { prompt = entry; } },
-  workingDirectory: {
-    get: session => session.cwd ?? temp,
-    host: session => session.remote,
-  },
+  workingDirectory,
   on(key, callback) { listeners.set(key, callback); },
 });
-const open = (id, cwd, remote) => {
-  const session = { id, header: { cwd }, cwd, remote };
+const open = (id, cwd, remote, current = cwd) => {
+  const session = { id, header: { cwd }, cwd: current, remote };
   listeners.get('agent/created')({ agent: { session }, source: 'startup' });
   return session;
 };
@@ -39,7 +41,7 @@ function send(session, type, data) {
 function compact(session, phase, compactionId, turn = null, extra = {}) {
   send(session, 'compaction/' + phase, { compactionId, ...(phase === 'summary' ? {} : { turn }), ...extra });
 }
-function acknowledge(session, value) {
+function snapshot(session, value) {
   send(session, 'user/message', { source: { kind: 'runtime-context', form: 'snapshot', sections: [{ name, text: value }] } });
 }
 
@@ -51,15 +53,47 @@ try {
   assert.equal(prompt.interpolate, false);
   assert.equal(text(), '');
   fs.mkdirSync(root);
-  open('no-workspace');
+  // DSH ensure() can record the deployment default as a directory change
+  // without a user selecting any project. Never initialize it in that case.
+  const unbound = open('no-workspace');
+  send(unbound, 'workspace-root/change', { cwd: temp });
+  compact(unbound, 'start', 'deployment');
+  assert.ok(!fs.existsSync(path.join(temp, 'outputs')));
+
+  // A later selection persists in the directory projection across reopening.
+  // The immutable header still lacks cwd, and change events are not replayed.
+  const moved = path.join(temp, 'moved');
+  fs.mkdirSync(moved);
+  unbound.cwd = moved;
+  send(unbound, 'workspace-root/change', { cwd: moved });
+  const movedState = path.join(moved, 'outputs', files[0]);
+  assert.ok(fs.existsSync(movedState));
+  fs.appendFileSync(movedState, '\nMOVED_PRIVATE');
+  const resumed = open('no-workspace', undefined, undefined, moved);
+  assert.match(text(resumed), /MOVED_PRIVATE/);
+  compact(resumed, 'start', 'after-reopen');
+  assert.ok(fs.existsSync(path.join(moved, 'outputs', path.basename(events))));
+  resumed.cwd = temp;
+  send(resumed, 'workspace-root/change', { cwd: temp });
+  assert.equal(text(resumed), '');
+
+  const remote = open('remote-reopen', undefined, { id: 'elsewhere' }, moved);
+  assert.equal(text(remote), '');
   open('remote', root, { id: 'elsewhere' });
+  delete workingDirectory.defaultDirectory;
+  const unknown = open('unknown-default', undefined, undefined, root);
+  send(unknown, 'workspace-root/change', { cwd: root });
+  compact(unknown, 'start', 'unknown');
   assert.ok(!fs.existsSync(outputs) && !fs.existsSync(path.join(temp, 'outputs')));
+  // An explicit header cwd is authoritative, even when it equals the default.
+  workingDirectory.defaultDirectory = root;
   fs.mkdirSync(path.join(temp, 'outputs'));
   fs.writeFileSync(path.join(temp, 'outputs', files[0]), 'PARENT_PRIVATE');
 
   // No backend is a valid configuration. Neither a parent nor a deployment
   // directory should receive project data or contribute startup context.
   const a = open('shared', root);
+  workingDirectory.defaultDirectory = temp;
   assert.deepEqual(fs.readdirSync(outputs).sort(), [...files].sort());
   assert.equal(text(a), '');
   assert.ok(!fs.existsSync(events));
@@ -70,8 +104,13 @@ try {
   assert.ok(fs.existsSync(path.join(outputs, files[1])));
   assert.equal(read(state), before);
   assert.match(text(b), /\{\{literal\}\}/);
+  assert.match(text(b), /latest user request/);
   assert.doesNotMatch(text(b), /PARENT_PRIVATE/);
-  acknowledge(b, text(b));
+  const startup = text(b);
+  snapshot(b, startup);
+  send(b, 'assistant/attempt', {});
+  send(b, 'assistant/message', { interrupted: true });
+  assert.equal(text(b), startup);
 
   // A summary is not a committed transaction. Pair by session AND ID, even
   // with interleaved hosts. Preserve user bytes on both sides of the block.
@@ -121,14 +160,24 @@ try {
   assert.ok(read(state).endsWith(tail));
   const pending = text(a);
   assert.ok(pending.includes(done.eventId));
+  assert.match(pending, /newer confirmed decision.+preserve its exact values/);
   assert.doesNotMatch(pending, /ctx_resume|ctx_search/);
   assert.equal(text(a), pending);
-  acknowledge(a, text(b));
+  snapshot(a, text(b));
+  send(a, 'assistant/message', {});
   assert.equal(text(a), pending);
-  acknowledge(a, pending);
+  snapshot(a, pending);
+  send(a, 'assistant/attempt', {});
+  send(a, 'assistant/message', { interrupted: true });
+  assert.equal(text(a), pending);
+  send(a, 'assistant/message', {});
   assert.equal(text(a), '');
+  // An earlier startup snapshot cannot acknowledge a newer recovery.
+  send(b, 'assistant/message', {});
   assert.ok(text(b).includes(doneB.eventId));
-  acknowledge(b, text(b));
+  snapshot(b, text(b));
+  send(b, 'assistant/message', {});
+  assert.equal(text(b), '');
 
   for (const id of ['incomplete', 'no-summary', 'wrong-turn', 'failed']) {
     compact(a, 'start', id);

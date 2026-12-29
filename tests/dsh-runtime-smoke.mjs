@@ -1,4 +1,4 @@
-// node tests/dsh-runtime-smoke.mjs <isolated npm project containing @deepseek-ai/dsh@0.4.0-rc.1> [entry.mjs]
+// node tests/dsh-runtime-smoke.mjs <isolated npm project containing @deepseek-ai/dsh> [entry.mjs]
 // Real DSH services, with in-memory session storage and a scripted model. No user profile or provider.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -7,15 +7,17 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import manifest from '../dsh/package.json' with { type: 'json' };
 
 if (!process.argv[2]) {
-  console.log('SKIP DSH runtime (pass an isolated npm project containing @deepseek-ai/dsh@0.4.0-rc.1)');
+  console.log('SKIP DSH runtime (pass an isolated npm project with DSH ' + manifest.engines.dsh + ')');
   process.exit(0);
 }
-const fromLab = createRequire(path.resolve(process.argv[2], 'package.json'));
-const fromDsh = createRequire(fromLab.resolve('@deepseek-ai/dsh/package.json'));
-const version = fromDsh('@deepseek-ai/dsh/package.json').version;
-assert.equal(version, '0.4.0-rc.1');
+// An empty lab must not silently pick up a different version from its parent.
+const anchor = fs.realpathSync(path.resolve(process.argv[2], 'node_modules/@deepseek-ai/dsh/package.json'));
+const fromDsh = createRequire(anchor);
+const { version } = fromDsh(anchor);
+assert.ok(manifest.engines.dsh.split(' || ').includes(version), 'Unsupported DSH ' + version);
 const load = name => import(pathToFileURL(fromDsh.resolve('@deepseek-ai/' + name)));
 const entry = process.argv[3] ? pathToFileURL(path.resolve(process.argv[3])) : new URL('../dsh/index.mjs', import.meta.url);
 const { Context } = await load('cordis');
@@ -42,13 +44,26 @@ async function use(plugin, options = {}) {
 }
 const requests = [];
 let failSummary = false;
+let failNextReply = false;
 const llm = {
-  prepareCall(config) { return { config, stream: this.stream }; },
+  prepareCall(config) {
+    const retryPolicy = {
+      mode: 'normal', maxRetries: 1, retryableCodes: ['HTTP_503'],
+      initialDelayMs: 1, maxDelayMs: 5, jitterRatio: 0,
+    };
+    return { config, stream: this.stream, retryPolicy };
+  },
   resolveModelInfo() { return { context: { contextWindow: 32768 }, defaultMaxTokens: 512 }; },
   imageRequestPricing() {},
   async *stream(request) {
     requests.push(request);
     if (request.purpose === 'compaction' && failSummary) throw Error('Scripted summary failure');
+    if (request.purpose !== 'compaction' && failNextReply) {
+      failNextReply = false;
+      const failure = { message: 'Scripted transient failure', code: 'HTTP_503' };
+      yield { type: 'finish', reason: { kind: 'error', failure } };
+      return;
+    }
     const text = request.purpose === 'compaction' ? 'Offline summary' : 'Offline answer';
     yield { type: 'block-end', index: 0, block: { type: 'text', text } };
     yield { type: 'finish', reason: { kind: 'stop' } };
@@ -63,6 +78,8 @@ try {
     await use((await load('dsh-' + name)).default, name === 'working-directory' ? { defaultDirectory: cwd } : {});
   }
   await use(await load('dsh-tool-registry-native'));
+  await use(await load('dsh-llm-retry'));
+  await use((await load('dsh-commands')).default);
   await use(await import(entry));
   const skill = await ctx.skills.get('context-continuity', { cwd });
   assert.ok(skill.invocation.modelInvocable && skill.invocation.userInvocable);
@@ -75,28 +92,43 @@ try {
     });
     return { ...handle, log };
   }
+  async function askAgent({ agent, log }, text, retry = false) {
+    const before = requests.length;
+    const eventStart = log.events.length;
+    failNextReply = retry;
+    agent.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }));
+    await agent.whenIdle();
+    assert.equal(log.events.at(-1).type, 'turn/end');
+    assert.equal(log.events.at(-1).data.reason.kind, 'completed');
+    const turns = requests.slice(before).filter(r => r.purpose !== 'compaction');
+    assert.equal(turns.length, retry ? 2 : 1);
+    const contents = turns.map(r => r.messages.flatMap(m => m.content).map(b => b.text).join('\n'));
+    if (retry) {
+      const events = log.events.slice(eventStart);
+      assert.equal(events.filter(e => e.type === 'llm/retry-started').length, 1);
+      // A clearing snapshot supersedes the first even when the old text
+      // still appears in the request history. Count empty snapshots too.
+      const runtime = events.filter(e => e.type === 'user/message' && e.data.source?.kind === 'runtime-context');
+      assert.equal(runtime.length, 1, 'Retry superseded or duplicated the recovery snapshot');
+      const recovery = runtime[0].data.source.sections.find(s => s.name === 'context-continuity');
+      assert.ok(recovery?.text.includes('Keep {{literal}} unchanged'));
+      for (const content of contents) assert.ok(content.includes(recovery.text));
+    }
+    // DSH suppresses identical snapshots. Also check withdrawal at the source.
+    const assembly = await ctx.systemPrompt.assemble({ agent, session: agent.session });
+    assert.ok(!renderContextSections(assembly).some(s => s.name === 'context-continuity'));
+    return contents.at(-1);
+  }
   const id = 'offline-smoke';
-  const { agent, dispose, log } = await open(id);
+  const current = await open(id);
+  const { agent, dispose, log } = current;
   try {
     const compactions = () => log.events.filter(e => e.type.startsWith('compaction/'));
     const snapshots = () => log.events
       .filter(e => e.type === 'user/message' && e.data.source?.kind === 'runtime-context')
       .flatMap(e => e.data.source.sections)
       .filter(section => section.name === 'context-continuity');
-    const ask = async text => {
-      const before = requests.length;
-      agent.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }));
-      await agent.whenIdle();
-      assert.equal(log.events.at(-1).type, 'turn/end');
-      assert.equal(log.events.at(-1).data.reason.kind, 'completed');
-      const turns = requests.slice(before).filter(r => r.purpose !== 'compaction');
-      assert.equal(turns.length, 1);
-      // The loop suppresses identical snapshots itself. Check that the adapter
-      // also withdrew its contribution after the snapshot was committed.
-      const assembly = await ctx.systemPrompt.assemble({ agent, session: agent.session });
-      assert.ok(!renderContextSections(assembly).some(s => s.name === 'context-continuity'));
-      return turns[0].messages.flatMap(m => m.content).map(b => b.text).join('\n');
-    };
+    const ask = (text, retry) => askAgent(current, text, retry);
     function verifyPair(trigger, before, request) {
       const [start, summary, end] = compactions().slice(-3);
       assert.deepEqual([start.type, summary.type, end.type], ['compaction/start', 'compaction/summary', 'compaction/end']);
@@ -131,11 +163,17 @@ try {
     assert.equal(snapshots().length, 0);
 
     await use((await load('dsh-compaction-basic')).default, {
-      auto: true, thresholdRatio: 0.2, headroomTokens: 4096, quoteTokens: 0,
+      auto: true, thresholdRatio: 0.2, headroomTokens: 4096,
+      // Keep this fixture to one pressure transaction. DSH 0.3 retains a
+      // tail by default. DSH 0.4 quotes recent dialogue in the summary.
+      ...(version === '0.3.0-rc.5' ? { retainTokens: 0 } : { quoteTokens: 0 }),
     });
     const manualHashes = hashes();
-    await ctx.compaction.compactNow(agent, new AbortController().signal);
-    verifyPair('manual', manualHashes, await ask('After manual compaction'));
+    await use(await load('dsh-command-compact'));
+    const command = await ctx.commands.execute(agent, '/compact', [], new AbortController().signal);
+    assert.equal(command.result.kind, 'success');
+    assert.match(command.result.text, /^Compacted /);
+    verifyPair('manual', manualHashes, await ask('After manual compaction', true));
     await ask('Fill the context. '.repeat(2000));
     assert.equal(snapshots().length, 1, 'Repeated manual recovery on a later step');
     const autoHashes = hashes();
@@ -158,17 +196,13 @@ try {
   }
   const fresh = await open('offline-new-session');
   try {
-    fresh.agent.followup(createUserMessage({ content: [{ type: 'text', text: 'Continue' }], source: { kind: 'user' } }));
-    await fresh.agent.whenIdle();
-    assert.equal(fresh.log.events.at(-1).data.reason.kind, 'completed');
-    const request = requests.at(-1);
-    assert.equal(request.sessionId, fresh.agent.session.id);
-    assert.ok(request.messages.some(m => m.content.some(b => b.text?.includes('Keep {{literal}} unchanged'))));
+    await askAgent(fresh, 'Continue', true);
+    assert.equal(requests.at(-1).sessionId, fresh.agent.session.id);
     assert.equal(rows().length, 5);
   } finally {
     await fresh.dispose();
   }
-  console.log('DSH', version, 'Cordis + AgentLoop PASS (scripted LLM, manual, automatic, failure, new session)');
+  console.log('DSH', version, 'Cordis + AgentLoop PASS (scripted LLM, manual, automatic, failure, retry, new session)');
 } finally {
   for (const fiber of fibers.reverse()) await fiber.dispose();
   fs.rmSync(cwd, { recursive: true, force: true });

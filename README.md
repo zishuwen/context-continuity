@@ -25,7 +25,7 @@ The package is designed to contain reusable instructions, scripts, and empty tem
 
 ## Install for DeepSeek Harness Desktop or local Web
 
-The native plugin targets **DSH 0.4.0-rc.1**. Build it offline from the source root.
+The native plugin supports **DSH 0.3.0-rc.5** and **0.4.0-rc.1**. Check the version of the launcher that owns your target profile. Build the plugin offline from the source root.
 
 ```sh
 node scripts/build-dsh.mjs
@@ -33,7 +33,7 @@ node scripts/build-dsh.mjs
 
 Follow the [DSH installation and verification guide](docs/dsh.md) to install `dist/dsh-context-continuity` separately for each profile. Use the matching Desktop launcher for Desktop. When using DeepSeek as a model inside Claude Code, follow the Claude Code steps below.
 
-DSH registers the Skill and creates missing project records in the active local workspace. The adapter listens for a matching start, summary and successful end. It offers recovery text through dynamic runtime context and stops offering it once DSH commits that snapshot. Presets without compaction can still use the Markdown workflow.
+DSH registers the Skill and creates missing project records in the active local workspace. The adapter listens for a matching start, summary and successful end. It keeps the recovery text active across request retries until DSH records a matching context snapshot and a subsequent uninterrupted assistant message. Presets without compaction can still use the Markdown workflow.
 
 ## Install for Claude Code on Windows or WSL
 
