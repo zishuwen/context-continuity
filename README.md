@@ -2,6 +2,8 @@
 
 A portable continuity Skill for Codex, Claude Code and DeepSeek Harness (DSH). It keeps project conclusions traceable through context compaction and across sessions using ordinary Markdown files. If Context Mode is installed, its MCP tools can help retrieve earlier large tool output.
 
+The GitHub Release provides a standalone DSH plugin ZIP and a complete multi-host source ZIP. See the [v0.2.0 release notes](docs/release-v0.2.0.md) and [validation report](docs/dsh-v0.2.0-validation.md) before installing.
+
 ## Host selection
 
 Choose the installer for the application that runs your session. Changing the model or provider within that application requires no additional installation. All three applications can use the same project Markdown files. Each pairs compaction events by host and session. Codex and Claude Code have separate settings and summary indexes. DSH works directly in the current local workspace. Codex remains the default for existing commands. Claude installations carry a local marker and plugin commands pass `--host=claude`.
@@ -25,7 +27,7 @@ The package is designed to contain reusable instructions, scripts, and empty tem
 
 ## Install for DeepSeek Harness Desktop or local Web
 
-The native plugin supports **DSH 0.3.0-rc.5** and **0.4.0-rc.1**. Check the version of the launcher that owns your target profile. Build the plugin offline from the source root.
+The native plugin supports **DSH 0.3.0-rc.5** and **0.4.0-rc.1**. Check the version of the launcher that owns your target profile. Build the plugin offline from the source root. For release assets, live-model results and limitations, see the [v0.2.0 validation report](docs/dsh-v0.2.0-validation.md).
 
 ```sh
 node scripts/build-dsh.mjs

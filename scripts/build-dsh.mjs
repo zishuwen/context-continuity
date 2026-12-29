@@ -6,12 +6,14 @@ if (process.argv.length > 3) throw Error('Usage: node scripts/build-dsh.mjs [out
 const out = path.resolve(process.argv[2] || path.join(root, 'dist'), 'dsh-context-continuity');
 
 // Preserve the relative imports in the host entry and the core's template paths.
-// Only ship runtime files. Never copy a project tree or its outputs directory.
+// Ship the runtime and its validation documents. Never copy a project tree or its outputs directory.
 const sources = {
   'package.json': 'dsh/package.json',
   'cordis.patch.yml': 'dsh/cordis.patch.yml',
   'README.md': 'docs/dsh.md',
   'LICENSE': 'LICENSE',
+  'dsh-v0.2.0-validation.md': 'docs/dsh-v0.2.0-validation.md',
+  'dsh-v0.2.0-live-results.json': 'docs/dsh-v0.2.0-live-results.json',
   'dsh/index.mjs': 'dsh/index.mjs',
   'dsh/SKILL.md': 'dsh/SKILL.md',
   'core/continuity.mjs': 'core/continuity.mjs',

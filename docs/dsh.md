@@ -1,6 +1,6 @@
 # DeepSeek Harness for Desktop and local Web
 
-Use this host plugin with DeepSeek Harness (DSH) **0.3.0-rc.5** or **0.4.0-rc.1**. If you run a DeepSeek model inside Claude Code, use the Claude Code installer. The DSH plugin listens to native compaction events. It needs no Claude or Codex bridge, separate API key, browser extension or external npm dependency.
+Use this host plugin with DeepSeek Harness (DSH) **0.3.0-rc.5** or **0.4.0-rc.1**. If you run a DeepSeek model inside Claude Code, use the Claude Code installer. The DSH plugin listens to native compaction events. It needs no Claude or Codex bridge, separate API key, browser extension or external npm dependency. The [v0.2.0 validation report](./dsh-v0.2.0-validation.md) documents the supported versions, test scope, live-model results and known limits.
 
 ## Build offline
 

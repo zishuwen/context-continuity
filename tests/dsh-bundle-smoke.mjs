@@ -22,7 +22,8 @@ try {
     .filter(entry => entry.isFile())
     .map(entry => path.relative(bundle, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'));
   assert.deepEqual(files.sort(), [
-    'LICENSE', 'README.md', 'cordis.patch.yml', 'core/continuity.mjs', 'dsh/SKILL.md',
+    'LICENSE', 'README.md', 'cordis.patch.yml', 'core/continuity.mjs',
+    'dsh-v0.2.0-live-results.json', 'dsh-v0.2.0-validation.md', 'dsh/SKILL.md',
     'dsh/index.mjs', 'package.json', 'templates/decision_log.md', 'templates/evidence_index.md',
     'templates/task_state.md',
   ].sort());

@@ -1,0 +1,358 @@
+{
+  "commit": "08ff6bc28fcfdf8b50f1c5d47f853a82bd78640b",
+  "sourceTree": "be5df8e810c1f54160f72ac893acb533b24faefb",
+  "adapterSha256": "1111ea940041038f1935df3e5779bc462ac0d006362262753a2c498e15c39818",
+  "stats": {
+    "finalModelRequests": 48,
+    "earlierModelRequests": 58,
+    "local503": 2,
+    "recoveryRequests": 18,
+    "completeMarkers": 18,
+    "exactReplies": 17,
+    "fieldsMatched": 53
+  },
+  "tests": [
+    {
+      "source": "live03-normal.json",
+      "sha256": "ac0b700a2288d80c417dd5c5fa0e2aecbcbf9569cb6900cfaea3fff220df851e",
+      "version": "0.3.0-rc.5",
+      "suite": "normal",
+      "model": "deepseek-v4-pro",
+      "started": "2026-12-29T12:39:43.307Z",
+      "ended": "2026-12-29T12:40:11.524Z",
+      "onlineCalls": 8,
+      "simulated503": 0,
+      "command": "Compacted 1 history items (~1738 tokens).",
+      "events": [
+        "376dd309c907391fcc12",
+        "bf7614176e76eb925d73"
+      ],
+      "answers": [
+        {
+          "stage": "manual",
+          "allThreeSent": true,
+          "priorRequestsHadNewValues": false,
+          "currentFieldsInReply": [
+            true,
+            true,
+            true
+          ],
+          "expectedLength": 35,
+          "replyLength": 35,
+          "exact": true
+        },
+        {
+          "stage": "automatic",
+          "allThreeSent": true,
+          "priorRequestsHadNewValues": false,
+          "currentFieldsInReply": [
+            false,
+            true,
+            true
+          ],
+          "expectedLength": 35,
+          "replyLength": 34,
+          "exact": false
+        },
+        {
+          "stage": "new-session",
+          "allThreeSent": true,
+          "priorRequestsHadNewValues": false,
+          "currentFieldsInReply": [
+            true,
+            true,
+            true
+          ],
+          "expectedLength": 35,
+          "replyLength": 35,
+          "exact": true
+        }
+      ]
+    },
+    {
+      "source": "live03-retry.json",
+      "sha256": "cf9756aba078bb58dd4222de49b9331f3ee4264c7be31b4921a6e209555bec5e",
+      "version": "0.3.0-rc.5",
+      "suite": "retry",
+      "model": "deepseek-v4-pro",
+      "started": "2026-12-29T12:38:29.549Z",
+      "ended": "2026-12-29T12:38:57.111Z",
+      "onlineCalls": 8,
+      "simulated503": 1,
+      "command": "Compacted 1 history items (~1738 tokens).",
+      "events": [
+        "e2ee71c68271e7327d07",
+        "6cfb3b036e0d3f234415"
+      ],
+      "answers": [
+        {
+          "stage": "manual",
+          "allThreeSent": true,
+          "priorRequestsHadNewValues": false,
+          "currentFieldsInReply": [
+            true,
+            true,
+            true
+          ],
+          "expectedLength": 35,
+          "replyLength": 35,
+          "exact": true
+        },
+        {
+          "stage": "automatic",
+          "allThreeSent": true,
+          "priorRequestsHadNewValues": false,
+          "currentFieldsInReply": [
+            true,
+            true,
+            true
+          ],
+          "expectedLength": 35,
+          "replyLength": 35,
+          "exact": true
+        },
+        {
+          "stage": "new-session",
+          "allThreeSent": true,
+          "priorRequestsHadNewValues": false,
+          "currentFieldsInReply": [
+            true,
+            true,
+            true
+          ],
+          "expectedLength": 35,
+          "replyLength": 35,
+          "exact": true
+        }
+      ]
+    },
+    {
+      "source": "live03-default.json",
+      "sha256": "1cf4a41b6898e094d17106795281817dc017ac0f1e1bf59b70dc73716fb8303f",
+      "version": "0.3.0-rc.5",
+      "suite": "default",
+      "model": "deepseek-v4-pro",
+      "started": "2026-12-29T12:41:03.496Z",
+      "ended": "2026-12-29T12:42:17.734Z",
+      "onlineCalls": 8,
+      "simulated503": 0,
+      "command": "Compacted 1 history items (~1738 tokens).",
+      "events": [
+        "95d3d4da1b4d7eb08ae1",
+        "b023ac9e363cd12ded95"
+      ],
+      "answers": [
+        {
+          "stage": "manual",
+          "allThreeSent": true,
+          "priorRequestsHadNewValues": false,
+          "currentFieldsInReply": [
+            true,
+            true,
+            true
+          ],
+          "expectedLength": 35,
+          "replyLength": 35,
+          "exact": true
+        },
+        {
+          "stage": "automatic",
+          "allThreeSent": true,
+          "priorRequestsHadNewValues": false,
+          "currentFieldsInReply": [
+            true,
+            true,
+            true
+          ],
+          "expectedLength": 35,
+          "replyLength": 35,
+          "exact": true
+        },
+        {
+          "stage": "new-session",
+          "allThreeSent": true,
+          "priorRequestsHadNewValues": false,
+          "currentFieldsInReply": [
+            true,
+            true,
+            true
+          ],
+          "expectedLength": 35,
+          "replyLength": 35,
+          "exact": true
+        }
+      ]
+    },
+    {
+      "source": "live04-normal.json",
+      "sha256": "b519eebff9cd075d86d8ce125e5eb3ae88df9d97703e0ff7cba40439b0f000c1",
+      "version": "0.4.0-rc.1",
+      "suite": "normal",
+      "model": "deepseek-v4-pro",
+      "started": "2026-12-29T12:39:43.293Z",
+      "ended": "2026-12-29T12:40:09.000Z",
+      "onlineCalls": 8,
+      "simulated503": 0,
+      "command": "Compacted 2 history items (~1747 tokens).",
+      "events": [
+        "ee7d5f4bf6f91435bf05",
+        "827ae08d411310b50439"
+      ],
+      "answers": [
+        {
+          "stage": "manual",
+          "allThreeSent": true,
+          "priorRequestsHadNewValues": false,
+          "currentFieldsInReply": [
+            true,
+            true,
+            true
+          ],
+          "expectedLength": 35,
+          "replyLength": 35,
+          "exact": true
+        },
+        {
+          "stage": "automatic",
+          "allThreeSent": true,
+          "priorRequestsHadNewValues": false,
+          "currentFieldsInReply": [
+            true,
+            true,
+            true
+          ],
+          "expectedLength": 35,
+          "replyLength": 35,
+          "exact": true
+        },
+        {
+          "stage": "new-session",
+          "allThreeSent": true,
+          "priorRequestsHadNewValues": false,
+          "currentFieldsInReply": [
+            true,
+            true,
+            true
+          ],
+          "expectedLength": 35,
+          "replyLength": 35,
+          "exact": true
+        }
+      ]
+    },
+    {
+      "source": "live04-retry.json",
+      "sha256": "2c70af9159aa863a1c3874dfdba49d756e21c07c2920a894231fd7e847bb39be",
+      "version": "0.4.0-rc.1",
+      "suite": "retry",
+      "model": "deepseek-v4-pro",
+      "started": "2026-12-29T12:38:47.451Z",
+      "ended": "2026-12-29T12:39:16.554Z",
+      "onlineCalls": 8,
+      "simulated503": 1,
+      "command": "Compacted 2 history items (~1747 tokens).",
+      "events": [
+        "100322dc60959d3cf6e3",
+        "9fcc95d269783f6340f0"
+      ],
+      "answers": [
+        {
+          "stage": "manual",
+          "allThreeSent": true,
+          "priorRequestsHadNewValues": false,
+          "currentFieldsInReply": [
+            true,
+            true,
+            true
+          ],
+          "expectedLength": 35,
+          "replyLength": 35,
+          "exact": true
+        },
+        {
+          "stage": "automatic",
+          "allThreeSent": true,
+          "priorRequestsHadNewValues": false,
+          "currentFieldsInReply": [
+            true,
+            true,
+            true
+          ],
+          "expectedLength": 35,
+          "replyLength": 35,
+          "exact": true
+        },
+        {
+          "stage": "new-session",
+          "allThreeSent": true,
+          "priorRequestsHadNewValues": false,
+          "currentFieldsInReply": [
+            true,
+            true,
+            true
+          ],
+          "expectedLength": 35,
+          "replyLength": 35,
+          "exact": true
+        }
+      ]
+    },
+    {
+      "source": "live04-default.json",
+      "sha256": "30fdfdc13c928a5731f05064ce1d3366d2b7a2e7c7ae5cab02bb8ee9f873d773",
+      "version": "0.4.0-rc.1",
+      "suite": "default",
+      "model": "deepseek-v4-pro",
+      "started": "2026-12-29T12:41:03.496Z",
+      "ended": "2026-12-29T12:42:34.743Z",
+      "onlineCalls": 8,
+      "simulated503": 0,
+      "command": "Compacted 2 history items (~1800 tokens).",
+      "events": [
+        "7621bff1a5627a744c34",
+        "e97aba6de74738112849"
+      ],
+      "answers": [
+        {
+          "stage": "manual",
+          "allThreeSent": true,
+          "priorRequestsHadNewValues": false,
+          "currentFieldsInReply": [
+            true,
+            true,
+            true
+          ],
+          "expectedLength": 35,
+          "replyLength": 35,
+          "exact": true
+        },
+        {
+          "stage": "automatic",
+          "allThreeSent": true,
+          "priorRequestsHadNewValues": false,
+          "currentFieldsInReply": [
+            true,
+            true,
+            true
+          ],
+          "expectedLength": 35,
+          "replyLength": 35,
+          "exact": true
+        },
+        {
+          "stage": "new-session",
+          "allThreeSent": true,
+          "priorRequestsHadNewValues": false,
+          "currentFieldsInReply": [
+            true,
+            true,
+            true
+          ],
+          "expectedLength": 35,
+          "replyLength": 35,
+          "exact": true
+        }
+      ]
+    }
+  ]
+}
