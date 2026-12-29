@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const START = '<!-- context-continuity-hook:auto:start -->';
@@ -78,10 +79,11 @@ function createEvent(input, phase, project, preEvent = null) {
   const sessionId = String(input.session_id ?? 'unknown');
   const trigger = String(input.trigger ?? (phase === 'resume' ? 'compact' : 'unknown'));
   const turnId = String(input.turn_id ?? '');
-  const eventId = preEvent?.eventId ?? crypto.createHash('sha256').update(`${sessionId}\n${turnId}\n${trigger}\n${now}`).digest('hex').slice(0, 20);
+  const eventId = preEvent?.eventId ?? crypto.createHash('sha256').update(`${hostId}\n${sessionId}\n${turnId}\n${trigger}\n${now}`).digest('hex').slice(0, 20);
   const hashes = Object.fromEntries(STATE_NAMES.map((name) => [name, sha256(project.files[name])]));
   return {
     eventId,
+    host: hostId,
     phase,
     timestamp: now,
     trigger,
@@ -100,7 +102,7 @@ function readRecentPreCompact(eventsFile, sessionId) {
   for (let index = lines.length - 1; index >= 0; index -= 1) {
     try {
       const entry = JSON.parse(lines[index]);
-      if (entry.phase === 'precompact' && entry.sessionId === sessionId) return entry;
+      if ((entry.host ?? 'codex') === hostId && entry.phase === 'precompact' && entry.sessionId === sessionId) return entry;
     } catch {}
   }
   return null;
@@ -111,7 +113,10 @@ function appendEvent(eventsFile, event) {
   if (fs.existsSync(eventsFile)) {
     const lines = fs.readFileSync(eventsFile, 'utf8').split(/\r?\n/).filter(Boolean);
     duplicate = lines.some((line) => {
-      try { return JSON.parse(line).eventId === event.eventId && JSON.parse(line).phase === event.phase; } catch { return false; }
+      try {
+        const row = JSON.parse(line);
+        return (row.host ?? 'codex') === hostId && row.eventId === event.eventId && row.phase === event.phase;
+      } catch { return false; }
     });
   }
   if (!duplicate) fs.appendFileSync(eventsFile, `${JSON.stringify(event)}\n`, 'utf8');
@@ -148,17 +153,32 @@ function updateProjectMarkdown(project, event) {
 
 function contextForResume(event, project) {
   return [
-    'Context Continuity detected a completed Codex compaction for this project.',
+    `Context Continuity detected a completed ${host.label} compaction for this project.`,
     `Compaction event: ${event.eventId} (${event.trigger}, ${event.timestamp}).`,
     `Project records: ${path.relative(project.root, project.files['task_state.md'])}, ${path.relative(project.root, project.files['decision_log.md'])}, and ${path.relative(project.root, project.files['evidence_index.md'])}.`,
     'Before the next substantive task action, read all three Markdown records. Call ctx_resume when available and use ctx_search only for missing indexed evidence. Compare the recovered conversation with the records. Update task_state.md with the latest user goal, confirmed facts, current conclusion, completed and unverified work, blockers, and next action. Update decision_log.md and evidence_index.md when the new turn changes a decision or evidence location. Preserve the project plan wording and distinguish passed, failed, blocked, and unverified results. Do not claim a result that the records or artifacts do not support.',
   ].join('\n');
 }
 
-function codexHomeDirectory() {
-  if (process.env.CODEX_HOME) return path.resolve(process.env.CODEX_HOME);
-  const home = process.platform === 'win32' ? process.env.USERPROFILE : process.env.HOME;
-  return home ? path.join(home, '.codex') : null;
+// Legacy Codex commands have no arguments. Environment variables may coexist.
+const hosts = {
+  codex: { label: 'Codex', config: 'CODEX_HOME', folder: '.codex', index: 'Codex' },
+  claude: { label: 'Claude Code', config: 'CLAUDE_CONFIG_DIR', folder: '.claude', index: 'Claude' },
+};
+const home = os.homedir();
+const installation = readInstallation();
+const hostId = process.argv.find(arg => arg.startsWith('--host='))?.slice(7) || installation.host || 'codex';
+const host = hosts[hostId];
+
+function readInstallation() {
+  const file = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '.context-continuity-host.json');
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); }
+  catch { return {}; }
+}
+
+function hostConfigurationDirectory() {
+  const installed = installation.host === hostId && installation.configDirectory;
+  return path.resolve(installed || process.env[host.config] || path.join(home, host.folder));
 }
 
 function recentText(file, maxLines = 18, maxChars = 1800) {
@@ -171,7 +191,7 @@ function recentText(file, maxLines = 18, maxChars = 1800) {
 
 function readUpgradeNotice() {
   try {
-    const home = codexHomeDirectory();
+    const home = hostConfigurationDirectory();
     if (!home) return '';
     const file = path.join(home, 'context-continuity', 'context-mode-upgrade-status.json');
     if (!fs.existsSync(file)) return '';
@@ -189,7 +209,7 @@ function readUpgradeNotice() {
 function contextForProject(project, phase, event = null) {
   const sections = [];
   if (phase === 'resume' && event) sections.push(contextForResume(event, project));
-  else sections.push('Context Continuity found project records for this Codex session.');
+  else sections.push(`Context Continuity found project records for this ${host.label} session.`);
   sections.push(`Project records: ${STATE_NAMES.map((name) => path.relative(project.root, project.files[name])).join(', ')}.`);
   sections.push(`Current task state (recent lines):\n${recentText(project.files['task_state.md'], 20, 2200)}`);
   sections.push(`Recent decisions:\n${recentText(project.files['decision_log.md'], 12, 1400)}`);
@@ -201,8 +221,7 @@ function contextForProject(project, phase, event = null) {
 }
 
 function contextIndexRoot() {
-  const home = process.env.USERPROFILE || process.env.HOME;
-  return home ? path.join(home, 'Documents', 'Codex', 'context-index') : null;
+  return path.join(home, 'Documents', host.index, 'context-index');
 }
 
 function normalizedWorkspacePath(value) {
@@ -243,7 +262,7 @@ function contextForIndexedSummary(workspaceRoot, summary) {
 
 function appendHookError(error, input = {}) {
   try {
-    const home = codexHomeDirectory();
+    const home = hostConfigurationDirectory();
     const dataRoot = process.env.PLUGIN_DATA || (home ? path.join(home, 'context-continuity') : null);
     if (!dataRoot) return;
     fs.mkdirSync(dataRoot, { recursive: true });
@@ -264,6 +283,7 @@ function emit(value) {
 }
 
 async function main() {
+  if (!Object.hasOwn(hosts, hostId)) { emit({ continue: true }); return; }
   let inputText = '';
   for await (const chunk of process.stdin) inputText += chunk;
   const input = JSON.parse(inputText || '{}');

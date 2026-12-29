@@ -1,24 +1,44 @@
-# Context Continuity for Codex
+# Context Continuity
 
-A portable Codex Skill for keeping project conclusions traceable through context compaction and across sessions. The Skill uses ordinary project Markdown files as its durable record. If Context Mode is installed, its MCP tools can help retrieve earlier large tool output.
+A portable continuity Skill for Codex and Claude Code. It keeps project conclusions traceable through context compaction and across sessions using ordinary Markdown files. If Context Mode is installed, its MCP tools can help retrieve earlier large tool output.
+
+## Host selection
+
+Choose the installer for the application that runs your session. Changing the model or provider within that application requires no additional installation. Both applications share the project's Markdown files. Each uses its own settings, summary index and event pairing. Codex remains the default for existing commands. Claude installations carry a local marker and plugin commands pass `--host=claude`.
+
+To support another application with the same event protocol, add a host entry in the shared hook, register a command with its explicit host ID and test installation, path isolation and compaction pairing. Keep provider credentials outside this package.
 
 ## Package contents
 
 - `SKILL.md` contains the workflow instructions.
 - `README.md` explains installation and migration.
-- `hooks/context-continuity-hook.mjs` records Codex compaction events and injects recovery instructions after compaction.
-- `scripts/context-continuity.ps1` provides installation, optional project Hook registration, diagnostics, status, verified local backup, upgrade checks, and local project-summary indexing.
+- `hooks/context-continuity-hook.mjs` records Codex and Claude Code compaction events and injects recovery instructions.
+- `scripts/context-continuity.ps1` provides Codex installation, optional project Hook registration, diagnostics, status, verified local backup, upgrade checks, and project-summary indexing.
+- `scripts/install-claude.mjs` installs the shared Skill and Hook for Claude Code.
+- `.codex-plugin/` and `.claude-plugin/` contain host-specific plugin metadata for one shared package.
 - `templates/` contains blank project record templates and a manual cleanup checklist.
-- `tests/` contains temporary-database, user-level Hook, project-level Hook, and cross-project smoke checks.
+- `tests/` covers both installers, shared workspaces, SQLite backups and summary indexes.
 
 The package is designed to contain reusable instructions, scripts, and empty templates. It should not contain personal configuration, Context Mode databases, session history, project logs, or credentials.
 
-## Install on Windows
+## Install for Claude Code on Windows or WSL
+
+From the repository root, run with Node.js available in the Claude Code environment:
+
+```sh
+node scripts/install-claude.mjs
+```
+
+Run separately in Windows and WSL. The installer uses Claude's configuration directory, merges user-level `PreCompact` and `SessionStart` hooks, and saves prior settings and Skill files in a local backup folder. Set `CLAUDE_CONFIG_DIR` first when using a custom location. Restart Claude Code, then review the hooks in `/hooks`. Do not register an additional project copy unless duplicate execution is intended.
+
+For project-only registration and optional Context Mode setup, see [the Claude guide](docs/claude-deepseek.md). The shared Hook chooses the matching configuration and summary-index paths for its host. Project records stay local. Recovered text may enter requests to the configured provider.
+
+## Install for Codex on Windows
 
 Run the package installer to copy the complete Skill folder, including its scripts and documentation. The installer backs up an existing Skill folder and checks the installed file list and SHA-256 hashes. The recommended complete installation also registers the Hook at user scope so it applies to every workspace:
 
 ```powershell
-pwsh -NoProfile -File .\context-continuity\scripts\context-continuity.ps1 Install -InstallUserHook
+pwsh -NoProfile -File .\scripts\context-continuity.ps1 Install -InstallUserHook
 ```
 
 The default destination is:
@@ -38,12 +58,12 @@ Codex requires a separate review and trust decision for each exact non-managed H
 To preview the destination without copying files:
 
 ```powershell
-pwsh -NoProfile -File .\context-continuity\scripts\context-continuity.ps1 Install -WhatIfInstall
+pwsh -NoProfile -File .\scripts\context-continuity.ps1 Install -WhatIfInstall
 ```
 
 When `CODEX_HOME` is set, the installer targets that home. To override the Skill folder name, pass `-SkillName`.
 
-## Install on macOS or Linux
+## Install for Codex on macOS or Linux
 
 Copy the directory to `~/.codex/skills/context-continuity`. When `CODEX_HOME` points to a custom Codex home, use `$CODEX_HOME/skills/context-continuity`. Restart or reload Codex if discovery does not update.
 
@@ -62,7 +82,7 @@ When the project Hook is installed, `SessionStart` and `PreCompact` create only 
 Run the Hook smoke check with:
 
 ```powershell
-node .\context-continuity\tests\context-hook-smoke.mjs
+node .\tests\context-hook-smoke.mjs
 ```
 
 ## Context Mode relationship
@@ -71,12 +91,12 @@ The Skill works without Context Mode. If Context Mode is installed separately, i
 
 This package does not install plugins, edit `config.toml`, change models or providers, or remove data. The optional project Hook registration only updates the selected project's `.codex/hooks.json`, preserving existing event entries and backing up that file before changes. It does not call `ctx_purge` or enable automatic deletion.
 
-## Local maintenance commands
+## Codex maintenance commands
 
 All commands are explicit and run locally. `-Workspace` selects the project whose `outputs` directory receives a report.
 
 ```powershell
-$script = '.\context-continuity\scripts\context-continuity.ps1'
+$script = '.\scripts\context-continuity.ps1'
 pwsh -NoProfile -File $script Doctor -Workspace .
 pwsh -NoProfile -File $script Status -Workspace .
 pwsh -NoProfile -File $script Backup
@@ -114,7 +134,7 @@ At `SessionStart`, when the current workspace has no local `outputs/task_state.m
 Run the cross-project startup integration check with:
 
 ```powershell
-pwsh -NoProfile -File .\context-continuity\tests\cross-project-index-smoke.ps1
+pwsh -NoProfile -File .\tests\cross-project-index-smoke.ps1
 ```
 
 ## Moving to another computer
@@ -144,5 +164,5 @@ The package does not silently upgrade, purge, or replace active data.
 Run the action-level restore and purge-review test with:
 
 ```powershell
-pwsh -NoProfile -File .\context-continuity\tests\context-maintenance-actions-smoke.ps1
+pwsh -NoProfile -File .\tests\context-maintenance-actions-smoke.ps1
 ```

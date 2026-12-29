@@ -1,6 +1,6 @@
 ---
 name: context-continuity
-description: Preserve and restore conclusions across long, multi-step Codex tasks, context compaction, and new sessions. Use when work involves substantial investigation, several tool calls, a durable deliverable, or resuming an earlier task.
+description: Preserve and restore conclusions across long, multi-step Codex or Claude Code tasks, context compaction, and new sessions. Use when work involves substantial investigation, several tool calls, a durable deliverable, or resuming an earlier task.
 ---
 
 # Context continuity
@@ -38,7 +38,7 @@ Keep the task state brief and include:
 
 Add important choices and their reasons to the decision log. Add reports, logs, configuration snapshots, and test artifacts to the evidence index with a short description and verification status. When a conclusion changes, record what new evidence caused the change.
 
-When the package's user-level or project-level Hook is installed and its exact definitions have been reviewed and trusted, Codex runs `PreCompact` before compaction and `SessionStart(source=compact)` after compaction. The recommended complete installation is `scripts/context-continuity.ps1 Install -InstallUserHook`, which applies to all workspaces. Use `-InstallProjectHook -Workspace <project-root>` only for project-only scope. Do not register both scopes unless duplicate execution is intended. On `SessionStart` or `PreCompact`, the Hook creates only missing files under the current project's `outputs` directory from the packaged templates. Existing files are never overwritten. It then records the event and state-file hashes, and injects a recovery instruction after compaction. It cannot infer new semantic conclusions from the conversation, so after resuming, read all three project records, compare them with recovered work, and write confirmed changes before continuing. Review the exact Hook definitions in `/hooks` or the desktop Review hooks/Settings > Hooks view and trust them explicitly.
+When the Hook is installed and its exact definitions have been reviewed and trusted, Codex and Claude Code run `PreCompact` before compaction and `SessionStart(source=compact)` after successful compaction. Install for Codex with `scripts/context-continuity.ps1 Install -InstallUserHook`, or for Claude Code with `node scripts/install-claude.mjs`. Each host gets its own settings and user configuration. Project-only Codex scope uses `-InstallProjectHook -Workspace <project-root>`. Avoid registering both user and project hooks unless duplicate execution is intended. The shared Hook selects host-specific configuration and index paths from the explicit host argument or installation marker (default Codex). It creates only missing project record files from templates, records event IDs and hashes, and injects recovery instructions after compaction. Notes outside managed blocks are preserved. It cannot infer new semantic conclusions. After resuming, read all three project records, compare them with recovered work, and write confirmed changes before continuing. Review and trust the exact definitions in `/hooks` for either host.
 
 Context compaction can happen without advance warning. Do not wait for a prediction that it is about to happen. Save the current conclusion and next step at investigation boundaries and before long tool batches. When the interface indicates that automatic compaction occurred, treat that as an observed event. Before continuing, follow the resume steps below and compare the recovered conversation with the project records. Keep the event itself separate from a controlled before-and-after integrity test. Do not claim that compaction did not happen when the interface showed it did.
 
@@ -47,12 +47,12 @@ Context compaction can happen without advance warning. Do not wait for a predict
 When the conversation appears compacted or resumed:
 
 1. Read the project task state and latest decision entries.
-2. If the `mcp__context_mode__ctx_resume` tool is available, call it before repeating prior work.
-3. Use `mcp__context_mode__ctx_search` for missing indexed output when it is relevant and available.
+2. If the `ctx_resume` tool is available, call it before repeating prior work.
+3. Use `ctx_search` for missing indexed output when it is relevant and available.
 4. Compare recovered notes with the evidence paths in the project files. Recheck changeable or consequential facts at their owning source.
 5. Record any correction and its evidence before continuing.
 
-If context-mode tools are unavailable, continue from the local records and inspect evidence directly. Never claim that indexed history was searched when the tool was unavailable or returned no matching data.
+Use the host's available Context Mode tool prefix. If context-mode tools are unavailable, continue from the local records and inspect evidence directly. Never claim that indexed history was searched when the tool was unavailable or returned no matching data.
 
 If the current task conclusion is newer than the project records, update the records before doing more investigation. If the available context does not show what changed, state that limitation and retrieve the relevant evidence instead of repeating a conclusion from an older checkpoint.
 
@@ -64,15 +64,19 @@ Before presenting a final conclusion, compare each material claim with the evide
 
 At the start of a new session, read the project's task state, decision log, and evidence index before continuing. Search Context Mode for earlier tool output only when the relevant indexed content is available.
 
-For work spanning multiple projects, maintain a local summary index under `%USERPROFILE%\Documents\Codex\context-index` on Windows. Use the package `SyncIndex` command to update one Markdown summary per project. Keep only the goal, current conclusions, important open work, next step, latest decision, and source-file paths there. Do not copy complete logs, tool output, credentials, or project databases into this index. The index remains on the local computer.
+For work spanning multiple projects, maintain a local summary index under `%USERPROFILE%\Documents\Codex\context-index` on Windows for Codex, or `%USERPROFILE%\Documents\Claude\context-index` for Claude Code. Use the package `SyncIndex` command for Codex. Keep only the goal, current conclusions, important open work, next step, latest decision, and source-file paths there. Do not copy complete logs, tool output, credentials, or project databases into this index. The index remains on the local computer.
 
 When a new session starts in a workspace without the three local project records, the project Hook checks only the index entry whose key and `Workspace:` field match that workspace's normalized absolute path. It adds that summary to the session context and excludes summaries for other projects. Treat the summary as a recovery aid that may be stale, then verify its claims against current project evidence.
 
 ## Portability and data boundaries
 
-This skill folder is portable. Install it separately on each computer in the user's Codex skills directory, normally `%USERPROFILE%\.codex\skills\context-continuity` on Windows or `~/.codex/skills/context-continuity` on Unix-like systems. Restart or reload Codex if the new skill is not discovered.
+This skill folder is portable. Install it separately for each host and computer. Codex uses `%USERPROFILE%\.codex\skills\context-continuity` or `~/.codex/skills/context-continuity`. Claude Code uses `%USERPROFILE%\.claude\skills\context-continuity` or `~/.claude/skills/context-continuity`. Restart or reload the host if the Skill is not discovered.
 
 For Context Mode maintenance, run a local status/doctor check weekly. Review the reported database size, project count, sessions from the last 30 days, and hook-error count. Use a manual 30-day retention review initially. Before any cleanup, ensure the selected conclusions and evidence paths have been saved and create a verified local SQLite backup. The package does not automate cleanup. Follow the checklist in `templates/purge-checklist.md` only when manual cleanup has been authorized.
+
+For Claude Code, check installation with `claude plugin list` and `claude mcp list`. For authorized updates use `claude plugin marketplace update context-mode` and `claude plugin update context-mode@context-mode`. Restart Claude Code and check `~/.context-mode/hook-errors.log`.
+
+### Codex maintenance
 
 Codex may automatically attempt to refresh configured Git marketplaces when its app server starts. This is a startup refresh, not a guaranteed periodic check while Codex remains open. A failed refresh can leave the installed marketplace unchanged, so inspect startup warnings when an update matters. The Context Continuity Doctor, Status, and UpgradeCheck commands automatically compare the installed Context Mode version with the npm latest release. The result is cached for 24 hours in %USERPROFILE%\.codex\context-continuity\context-mode-upgrade-status.json and reported as up-to-date, upgrade-available, missing, or unknown.
 

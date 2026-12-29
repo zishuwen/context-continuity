@@ -12,7 +12,8 @@ foreach ($name in @('task_state.md','decision_log.md','evidence_index.md')) {
   $path = Join-Path $root (Join-Path 'outputs' $name)
   if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "缺少状态文件，禁止清理：$path" }
 }
-$backupRoot = Join-Path $HOME '.codex\context-continuity\database-backups'
+$codexRoot = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
+$backupRoot = Join-Path $codexRoot 'context-continuity\database-backups'
 $latest = Get-ChildItem -LiteralPath $backupRoot -Directory -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $latest) { throw "未找到数据库备份，禁止清理：$backupRoot" }
 $target = if ($PurgeSource) { "source=$PurgeSource" } else { "session=$PurgeSession" }
