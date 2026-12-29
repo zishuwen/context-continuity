@@ -9,7 +9,7 @@ $tempRoot = Join-Path ([IO.Path]::GetTempPath()) ("context-continuity-cross-inde
 $homePath = Join-Path $tempRoot 'home'
 $projectA = Join-Path $tempRoot 'project-a'
 $projectB = Join-Path $tempRoot 'project-b'
-$indexRoot = Join-Path $homePath 'Documents\Codex\context-index'
+$indexRoot = Join-Path $homePath 'Documents\Claude\context-index'
 $oldUserProfile = $env:USERPROFILE
 $oldHome = $env:HOME
 

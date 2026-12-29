@@ -9,7 +9,12 @@ fs.mkdirSync(outputs, { recursive: true });
 for (const name of ['task_state.md', 'decision_log.md', 'evidence_index.md']) fs.writeFileSync(path.join(outputs, name), `# ${name}\n`);
 const pluginRoot = path.resolve('.');
 const command = 'node "${CLAUDE_PLUGIN_ROOT}/hooks/context-continuity-hook.mjs"';
-const hook = path.join(pluginRoot, 'hooks', 'context-continuity-hook.mjs');
+const { hooks } = JSON.parse(fs.readFileSync(path.join(pluginRoot, 'hooks', 'hooks.json'), 'utf8'));
+for (const event of ['SessionStart', 'PreCompact']) {
+  const definition = hooks[event][0].hooks[0];
+  if (definition.command !== command || definition.timeout !== 10) throw Error('Unexpected ' + event + ' command');
+}
+const hook = command.slice(6, -1).replace('${CLAUDE_PLUGIN_ROOT}', pluginRoot);
 const result = spawnSync(process.execPath, [hook], {
   cwd: root,
   env: { ...process.env, CLAUDE_PLUGIN_ROOT: pluginRoot },

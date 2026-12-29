@@ -148,17 +148,17 @@ function updateProjectMarkdown(project, event) {
 
 function contextForResume(event, project) {
   return [
-    'Context Continuity detected a completed Codex compaction for this project.',
+    'Context Continuity detected a completed Claude Code compaction for this project.',
     `Compaction event: ${event.eventId} (${event.trigger}, ${event.timestamp}).`,
     `Project records: ${path.relative(project.root, project.files['task_state.md'])}, ${path.relative(project.root, project.files['decision_log.md'])}, and ${path.relative(project.root, project.files['evidence_index.md'])}.`,
     'Before the next substantive task action, read all three Markdown records. Call ctx_resume when available and use ctx_search only for missing indexed evidence. Compare the recovered conversation with the records. Update task_state.md with the latest user goal, confirmed facts, current conclusion, completed and unverified work, blockers, and next action. Update decision_log.md and evidence_index.md when the new turn changes a decision or evidence location. Preserve the project plan wording and distinguish passed, failed, blocked, and unverified results. Do not claim a result that the records or artifacts do not support.',
   ].join('\n');
 }
 
-function codexHomeDirectory() {
-  if (process.env.CODEX_HOME) return path.resolve(process.env.CODEX_HOME);
+function claudeHomeDirectory() {
+  if (process.env.CLAUDE_CONFIG_DIR) return path.resolve(process.env.CLAUDE_CONFIG_DIR);
   const home = process.platform === 'win32' ? process.env.USERPROFILE : process.env.HOME;
-  return home ? path.join(home, '.codex') : null;
+  return home ? path.join(home, '.claude') : null;
 }
 
 function recentText(file, maxLines = 18, maxChars = 1800) {
@@ -171,7 +171,7 @@ function recentText(file, maxLines = 18, maxChars = 1800) {
 
 function readUpgradeNotice() {
   try {
-    const home = codexHomeDirectory();
+    const home = claudeHomeDirectory();
     if (!home) return '';
     const file = path.join(home, 'context-continuity', 'context-mode-upgrade-status.json');
     if (!fs.existsSync(file)) return '';
@@ -189,7 +189,7 @@ function readUpgradeNotice() {
 function contextForProject(project, phase, event = null) {
   const sections = [];
   if (phase === 'resume' && event) sections.push(contextForResume(event, project));
-  else sections.push('Context Continuity found project records for this Codex session.');
+  else sections.push('Context Continuity found project records for this Claude Code session.');
   sections.push(`Project records: ${STATE_NAMES.map((name) => path.relative(project.root, project.files[name])).join(', ')}.`);
   sections.push(`Current task state (recent lines):\n${recentText(project.files['task_state.md'], 20, 2200)}`);
   sections.push(`Recent decisions:\n${recentText(project.files['decision_log.md'], 12, 1400)}`);
@@ -201,8 +201,8 @@ function contextForProject(project, phase, event = null) {
 }
 
 function contextIndexRoot() {
-  const home = process.env.USERPROFILE || process.env.HOME;
-  return home ? path.join(home, 'Documents', 'Codex', 'context-index') : null;
+  const home = process.platform === 'win32' ? process.env.USERPROFILE : process.env.HOME;
+  return home ? path.join(home, 'Documents', 'Claude', 'context-index') : null;
 }
 
 function normalizedWorkspacePath(value) {
@@ -243,7 +243,7 @@ function contextForIndexedSummary(workspaceRoot, summary) {
 
 function appendHookError(error, input = {}) {
   try {
-    const home = codexHomeDirectory();
+    const home = claudeHomeDirectory();
     const dataRoot = process.env.PLUGIN_DATA || (home ? path.join(home, 'context-continuity') : null);
     if (!dataRoot) return;
     fs.mkdirSync(dataRoot, { recursive: true });

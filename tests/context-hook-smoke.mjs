@@ -68,7 +68,7 @@ fs.mkdirSync(indexedB, { recursive: true });
 function writeIndexedSummary(workspaceRoot, sentinel) {
   const safeName = path.basename(workspaceRoot).replace(/[^\p{L}\p{N}_.-]+/gu, '-').replace(/^-+|-+$/g, '') || 'project';
   const hash = crypto.createHash('sha256').update(path.resolve(workspaceRoot).toLowerCase(), 'utf8').digest('hex').slice(0, 8);
-  const directory = path.join(indexHome, 'Documents', 'Codex', 'context-index', `${safeName}-${hash}`);
+  const directory = path.join(indexHome, 'Documents', 'Claude', 'context-index', `${safeName}-${hash}`);
   fs.mkdirSync(directory, { recursive: true });
   const file = path.join(directory, 'summary.md');
   fs.writeFileSync(file, `# ${safeName} task summary\n\nWorkspace: ${workspaceRoot}\n\n## Current conclusions\n\n${sentinel}\n`, 'utf8');
