@@ -24,9 +24,9 @@ The final bundle generated 48 successful real API responses. Development and fai
 
 Download the plugin bundle ZIP from the GitHub Release. Extract the directory to a stable local path. Open Desktop once to initialize its profile, then use the command installed with that Desktop build:
 
-\`\`\`sh
+```sh
 dsh plugin --profile desktop add ./dsh-context-continuity
-\`\`\`
+```
 
 Restart Desktop and verify the bundle under Plugins. The global npm CLI cannot administer the reserved Desktop profile.
 
@@ -34,9 +34,9 @@ Restart Desktop and verify the bundle under Plugins. The global npm CLI cannot a
 
 Use the matching Web launcher:
 
-\`\`\`sh
+```sh
 dsh plugin --profile web add ./dsh-context-continuity
-\`\`\`
+```
 
 Restart the Web host. Desktop and Web profile installations are independent.
 
