@@ -12,6 +12,7 @@ const sources = {
   'cordis.patch.yml': 'dsh/cordis.patch.yml',
   'README.md': 'docs/dsh.md',
   'LICENSE': 'LICENSE',
+  'dsh-v0.2.1-validation.md': 'docs/dsh-v0.2.1-validation.md',
   'dsh-v0.2.0-validation.md': 'docs/dsh-v0.2.0-validation.md',
   'dsh-v0.2.0-live-results.json': 'docs/dsh-v0.2.0-live-results.json',
   'dsh/index.mjs': 'dsh/index.mjs',
@@ -22,8 +23,14 @@ const sources = {
   'templates/evidence_index.md': 'templates/evidence_index.md',
 };
 
-const entries = Object.entries(sources).map(([destination, source]) =>
-  [path.join(out, destination), fs.readFileSync(path.join(root, source))]);
+const entries = Object.entries(sources).map(([destination, source]) => {
+  const content = fs.readFileSync(path.join(root, source));
+  // The standalone package ships the DSH guide as its README.
+  const packaged = source.startsWith('docs/') && source.endsWith('.md')
+    ? content.toString('utf8').replaceAll('](./dsh.md)', '](./README.md)')
+    : content;
+  return [path.join(out, destination), packaged];
+});
 for (const [file, content] of entries) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, content);

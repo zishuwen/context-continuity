@@ -1,6 +1,6 @@
 # DeepSeek Harness for Desktop and local Web
 
-Use this host plugin with DeepSeek Harness (DSH) **0.3.0-rc.5** or **0.4.0-rc.1**. If you run a DeepSeek model inside Claude Code, use the Claude Code installer. The DSH plugin listens to native compaction events. It needs no Claude or Codex bridge, separate API key, browser extension or external npm dependency. The [v0.2.0 validation report](./dsh-v0.2.0-validation.md) documents the supported versions, test scope, live-model results and known limits.
+Context Continuity v0.2.1 supports DeepSeek Harness (DSH) **0.3.0-rc.5**, **0.4.0-rc.1** and **0.4.0-rc.2**. If you run a DeepSeek model inside Claude Code, use the Claude Code installer. The DSH plugin listens to native compaction events. It needs no Claude or Codex bridge, separate API key, browser extension or external npm dependency. See the [v0.2.1 validation report](./dsh-v0.2.1-validation.md) for test coverage and limits.
 
 ## Build offline
 
@@ -16,7 +16,9 @@ The script prints the path to the installable directory, `dist/dsh-context-conti
 
 ## Install per profile
 
-Check the **target runtime** with `dsh --version`. Desktop and a standalone CLI on the same machine can use different versions. The manifest lists two exact DSH versions. Use the matching launcher and review the plugin before installation. It runs with the permissions of the local DSH host. The offline build leaves your profiles untouched. Installation uses the host's package manager.
+Check the **target runtime** with `dsh --version`. Desktop and a standalone CLI on the same machine can use different versions. Use the matching launcher and review the plugin before installation. It runs with the permissions of the local DSH host. The offline build leaves your profiles untouched. Installation uses the host's package manager.
+
+On DSH 0.4.0-rc.2, the v0.2.0 plugin required a version exemption. The v0.2.1 manifest explicitly includes rc.2, so use the commands below without an exemption. If you still see a version warning, check the plugin version in the built directory's `package.json` and the version of the target launcher.
 
 ### Local Web
 
@@ -45,7 +47,13 @@ On a local agent start the plugin creates missing project records in the selecte
 
 The plugin observes committed DSH events. It cannot block compaction. At `compaction/start` it captures hashes before writing the managed blocks. The journal stores `host: "dsh"`, `sessionId` and the DSH `compactionId`. A matching summary and a successful end are required for the `resume` row. The adapter keeps pending transactions in memory. On host restart, project records remain available but the plugin does not replay interrupted transactions.
 
-DSH can commit a context snapshot before the model request succeeds. Recovery stays active through retries until the matching snapshot is followed by an uninterrupted assistant message. Later requests may still include the earlier snapshot in the conversation history. Check the most recent snapshot when troubleshooting. The excerpts cover recent lines only. Verify the original source when a task depends on exact wording.
+DSH can commit a context snapshot before the model request succeeds. Recovery stays active through retries until the matching snapshot is followed by an uninterrupted assistant message. Later requests may still include the earlier snapshot in the conversation history.
+
+When troubleshooting, check three things separately.
+
+1. The `resume` row confirms that the adapter observed a successful compaction.
+2. A `context-continuity` section in the `runtime-context` snapshot for the request under review shows which recent excerpts DSH included.
+3. Check the model's tool calls and answer to see whether it read the records and used them correctly. The adapter cannot verify either step. For exact values or wording, allow the model to read the original source and compare the result against it.
 
 ## Verify in a disposable local project
 
@@ -58,7 +66,7 @@ For a short conversation DSH can decline compaction when the framed summary is a
 
 ## Optional runtime checks from source
 
-Use a separate npm project for each runtime, with `@deepseek-ai/dsh@0.3.0-rc.5` or `@deepseek-ai/dsh@0.4.0-rc.1` and the Node.js version required by that runtime. Replace `../dsh-lab` with the project directory. The checks below do not use a live model or your saved profiles.
+Use a separate npm project for each runtime, with `@deepseek-ai/dsh@0.3.0-rc.5`, `@deepseek-ai/dsh@0.4.0-rc.1` or `@deepseek-ai/dsh@0.4.0-rc.2` and the Node.js version required by that runtime. Replace `../dsh-lab` with the project directory. The checks below do not use a live model or your saved profiles.
 
 ```sh
 node tests/dsh-bundle-smoke.mjs ../dsh-lab

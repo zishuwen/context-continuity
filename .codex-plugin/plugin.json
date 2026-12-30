@@ -1,6 +1,6 @@
 {
   "name": "context-continuity",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Portable context continuity workflow for Codex",
   "skills": ["skills/context-continuity"],
   "hooks": ["hooks/context-continuity-hook.mjs"]

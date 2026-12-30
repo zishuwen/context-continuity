@@ -2,7 +2,7 @@
 
 A portable continuity Skill for Codex, Claude Code and DeepSeek Harness (DSH). It keeps project conclusions traceable through context compaction and across sessions using ordinary Markdown files. If Context Mode is installed, its MCP tools can help retrieve earlier large tool output.
 
-The GitHub Release provides a standalone DSH plugin ZIP and a complete multi-host source ZIP. See the [v0.2.0 release notes](docs/release-v0.2.0.md) and [validation report](docs/dsh-v0.2.0-validation.md) before installing.
+See the [v0.2.1 release notes](docs/release-v0.2.1.md) for the standalone DSH plugin and the complete multi-host source package. The [DSH validation report](docs/dsh-v0.2.1-validation.md) describes the checks and their limits.
 
 ## Host selection
 
@@ -27,7 +27,7 @@ The package is designed to contain reusable instructions, scripts, and empty tem
 
 ## Install for DeepSeek Harness Desktop or local Web
 
-The native plugin supports **DSH 0.3.0-rc.5** and **0.4.0-rc.1**. Check the version of the launcher that owns your target profile. Build the plugin offline from the source root. For release assets, live-model results and limitations, see the [v0.2.0 validation report](docs/dsh-v0.2.0-validation.md).
+The v0.2.1 plugin supports **DSH 0.3.0-rc.5**, **0.4.0-rc.1** and **0.4.0-rc.2**. On rc.2, v0.2.0 required a version exemption. With v0.2.1, use the normal installation steps. Check the version of the launcher that owns your target profile. To build the plugin offline, run this command from the source root.
 
 ```sh
 node scripts/build-dsh.mjs
@@ -35,7 +35,7 @@ node scripts/build-dsh.mjs
 
 Follow the [DSH installation and verification guide](docs/dsh.md) to install `dist/dsh-context-continuity` separately for each profile. Use the matching Desktop launcher for Desktop. When using DeepSeek as a model inside Claude Code, follow the Claude Code steps below.
 
-DSH registers the Skill and creates missing project records in the active local workspace. The adapter listens for a matching start, summary and successful end. It keeps the recovery text active across request retries until DSH records a matching context snapshot and a subsequent uninterrupted assistant message. Presets without compaction can still use the Markdown workflow.
+The plugin registers the Skill and creates missing project records in the active local workspace. A `resume` event confirms successful compaction. The recovery text points the model to recent records, but the model may still miss a detail. For exact values or wording, let it read the original source and verify the result. Presets without compaction can still use the Markdown workflow.
 
 ## Install for Claude Code on Windows or WSL
 

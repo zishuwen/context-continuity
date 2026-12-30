@@ -16,17 +16,29 @@ try {
   const bundle = path.join(temp, pkg);
   const manifest = readJson(path.join(bundle, 'package.json'));
   assert.equal(manifest.name, pkg);
-  assert.equal(manifest.engines.dsh, '0.3.0-rc.5 || 0.4.0-rc.1');
+  for (const host of ['.claude-plugin', '.codex-plugin']) {
+    assert.equal(manifest.version, readJson(path.join(repo, host, 'plugin.json')).version);
+  }
+  assert.equal(manifest.engines.dsh, '0.3.0-rc.5 || 0.4.0-rc.1 || 0.4.0-rc.2');
   assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml');
   const files = fs.readdirSync(bundle, { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile())
     .map(entry => path.relative(bundle, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'));
   assert.deepEqual(files.sort(), [
     'LICENSE', 'README.md', 'cordis.patch.yml', 'core/continuity.mjs',
-    'dsh-v0.2.0-live-results.json', 'dsh-v0.2.0-validation.md', 'dsh/SKILL.md',
+    'dsh-v0.2.0-live-results.json', 'dsh-v0.2.0-validation.md',
+    'dsh-v0.2.1-validation.md', 'dsh/SKILL.md',
     'dsh/index.mjs', 'package.json', 'templates/decision_log.md', 'templates/evidence_index.md',
     'templates/task_state.md',
   ].sort());
+  const readme = fs.readFileSync(path.join(bundle, 'README.md'), 'utf8');
+  assert.ok(readme.includes(`](./dsh-v${manifest.version}-validation.md)`));
+  for (const file of files.filter(name => name.endsWith('.md') && !name.includes('/'))) {
+    const doc = fs.readFileSync(path.join(bundle, file), 'utf8');
+    for (const [, link] of doc.matchAll(/\]\((\.\/[\w./-]+)(?:#[^)]*)?\)/g)) {
+      assert.ok(files.includes(link.slice(2)), `Missing link in ${file}: ${link}`);
+    }
+  }
 
   // Optional: resolve the actual bundle patch using the target DSH runtime.
   let boot, anchor, version;

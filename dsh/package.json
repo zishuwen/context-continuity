@@ -1,6 +1,6 @@
 {
   "name": "dsh-context-continuity",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Keep local project records and restore context after a successful DeepSeek Harness compaction.",
   "license": "MIT",
   "type": "module",
@@ -11,7 +11,7 @@
     "./cordis.patch.yml": "./cordis.patch.yml"
   },
   "engines": {
-    "dsh": "0.3.0-rc.5 || 0.4.0-rc.1"
+    "dsh": "0.3.0-rc.5 || 0.4.0-rc.1 || 0.4.0-rc.2"
   },
   "dsh": {
     "bundle": {
